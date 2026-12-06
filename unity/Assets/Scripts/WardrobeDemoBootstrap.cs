@@ -22,6 +22,8 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
     private SavedConfiguration[] savedConfigurations = Array.Empty<SavedConfiguration>();
     private string apiStatus = "Saved web designs: not loaded";
     private Vector2 savedDesignScroll;
+    private Vector2 configuratorScroll;
+    private GUISkin configuratorSkin;
 
     private void Start()
     {
@@ -63,7 +65,23 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             return;
         }
 
-        GUILayout.BeginArea(new Rect(20f, 20f, 340f, 720f), "Wardrobe configurator", GUI.skin.window);
+        if (configuratorSkin == null)
+        {
+            configuratorSkin = CreateConfiguratorSkin(GUI.skin);
+        }
+
+        var originalSkin = GUI.skin;
+        GUI.skin = configuratorSkin;
+
+        var panelWidth = Mathf.Min(Screen.width - 32f, Mathf.Min(560f, Mathf.Max(430f, Screen.width * 0.34f)));
+        var panelHeight = Screen.height - 32f;
+        GUILayout.BeginArea(new Rect(16f, 16f, panelWidth, panelHeight), "Wardrobe configurator", GUI.skin.window);
+        configuratorScroll = GUILayout.BeginScrollView(
+            configuratorScroll,
+            false,
+            true,
+            GUILayout.Width(panelWidth - 26f),
+            GUILayout.Height(panelHeight - 52f));
         GUILayout.Label("Shared recipe v" + specification.schemaVersion + " · " + specification.unit);
         GUILayout.Space(6f);
 
@@ -85,7 +103,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.BeginHorizontal();
         foreach (var finish in specification.finishes)
         {
-            if (GUILayout.Toggle(configuration.finish == finish.id, finish.label, "Button"))
+            if (GUILayout.Toggle(configuration.finish == finish.id, finish.label, GUI.skin.button))
             {
                 SetFinish(finish.id);
             }
@@ -95,11 +113,11 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.Space(8f);
         GUILayout.Label("Doors");
         GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(configuration.doorStyle == "hinged", "Hinged", "Button"))
+        if (GUILayout.Toggle(configuration.doorStyle == "hinged", "Hinged", GUI.skin.button))
         {
             SetDoorStyle("hinged");
         }
-        if (GUILayout.Toggle(configuration.doorStyle == "sliding", "Sliding", "Button"))
+        if (GUILayout.Toggle(configuration.doorStyle == "sliding", "Sliding", GUI.skin.button))
         {
             SetDoorStyle("sliding");
         }
@@ -112,15 +130,15 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.Space(8f);
         GUILayout.Label("Interior");
         GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(configuration.interiorLayout == "hanging", "Hanging", "Button"))
+        if (GUILayout.Toggle(configuration.interiorLayout == "hanging", "Hanging", GUI.skin.button))
         {
             SetInteriorLayout("hanging");
         }
-        if (GUILayout.Toggle(configuration.interiorLayout == "mixed", "Mixed", "Button"))
+        if (GUILayout.Toggle(configuration.interiorLayout == "mixed", "Mixed", GUI.skin.button))
         {
             SetInteriorLayout("mixed");
         }
-        if (GUILayout.Toggle(configuration.interiorLayout == "shelves", "Shelves", "Button"))
+        if (GUILayout.Toggle(configuration.interiorLayout == "shelves", "Shelves", GUI.skin.button))
         {
             SetInteriorLayout("shelves");
         }
@@ -144,14 +162,14 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
         GUILayout.Label(apiStatus);
         GUILayout.BeginHorizontal();
-        GUILayout.Label("Design name", GUILayout.Width(82f));
+        GUILayout.Label("Design name", GUILayout.Width(110f));
         configuration.name = GUILayout.TextField(configuration.name, 48);
         GUILayout.EndHorizontal();
         if (GUILayout.Button("Save current design to web"))
         {
             StartCoroutine(SaveConfiguration());
         }
-        savedDesignScroll = GUILayout.BeginScrollView(savedDesignScroll, GUILayout.Height(76f));
+        savedDesignScroll = GUILayout.BeginScrollView(savedDesignScroll, GUILayout.Height(132f));
         foreach (var saved in savedConfigurations)
         {
             if (GUILayout.Button(saved.name + " · " + saved.width + " × " + saved.height + " × " + saved.depth + " cm · " + saved.drawerCount + " drawers"))
@@ -162,15 +180,15 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.EndScrollView();
 
         GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(configuration.drawerPosition == "bottom", "Bottom", "Button"))
+        if (GUILayout.Toggle(configuration.drawerPosition == "bottom", "Bottom", GUI.skin.button))
         {
             SetDrawerPosition("bottom");
         }
-        if (GUILayout.Toggle(configuration.drawerPosition == "middle", "Middle", "Button"))
+        if (GUILayout.Toggle(configuration.drawerPosition == "middle", "Middle", GUI.skin.button))
         {
             SetDrawerPosition("middle");
         }
-        if (GUILayout.Toggle(configuration.drawerPosition == "top", "Top", "Button"))
+        if (GUILayout.Toggle(configuration.drawerPosition == "top", "Top", GUI.skin.button))
         {
             SetDrawerPosition("top");
         }
@@ -191,7 +209,35 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             orbitCamera?.ResetView();
         }
         GUILayout.Label("Right-drag to orbit · scroll to zoom · Space toggles doors");
+        GUILayout.EndScrollView();
         GUILayout.EndArea();
+        GUI.skin = originalSkin;
+    }
+
+    private void OnDestroy()
+    {
+        if (configuratorSkin != null)
+        {
+            Destroy(configuratorSkin);
+        }
+    }
+
+    private static GUISkin CreateConfiguratorSkin(GUISkin source)
+    {
+        var skin = Instantiate(source);
+        skin.label.fontSize = 21;
+        skin.button.fontSize = 20;
+        skin.button.fixedHeight = 46f;
+        skin.button.padding = new RectOffset(12, 12, 10, 10);
+        skin.textField.fontSize = 20;
+        skin.textField.fixedHeight = 44f;
+        skin.window.fontSize = 24;
+        skin.horizontalSlider.fixedHeight = 30f;
+        skin.horizontalSliderThumb.fixedWidth = 22f;
+        skin.horizontalSliderThumb.fixedHeight = 34f;
+        skin.verticalScrollbar.fixedWidth = 22f;
+        skin.verticalScrollbarThumb.fixedHeight = 42f;
+        return skin;
     }
 
     private WardrobeSpecification LoadSpecification()
@@ -684,7 +730,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void DrawMirrorButton(string value, string label)
     {
-        if (GUILayout.Toggle(configuration.mirror == value, label, "Button"))
+        if (GUILayout.Toggle(configuration.mirror == value, label, GUI.skin.button))
         {
             SetMirror(value);
         }
