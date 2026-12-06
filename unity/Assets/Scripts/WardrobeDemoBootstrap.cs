@@ -130,11 +130,10 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         var newDrawerCount = Mathf.RoundToInt(GUILayout.HorizontalSlider(configuration.drawerCount, 0f, 4f));
         if (newDrawerCount != configuration.drawerCount)
         {
+            var doorsWereOpen = doorsOpen;
             configuration.drawerCount = newDrawerCount;
-            // Inspecting drawers always leaves the interior visible. This only
-            // changes closed -> open; an already-open preview stays open.
             doorsOpen = true;
-            RebuildWardrobe();
+            RebuildWardrobe(doorsWereOpen);
         }
 
         GUILayout.Space(8f);
@@ -276,8 +275,9 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         lightObject.transform.rotation = rotation;
     }
 
-    private void RebuildWardrobe()
+    private void RebuildWardrobe(bool? doorsInitiallyOpen = null)
     {
+        var startOpen = doorsInitiallyOpen ?? doorsOpen;
         if (wardrobeRoot != null)
         {
             Destroy(wardrobeRoot.gameObject);
@@ -343,13 +343,13 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         var rightMirror = configuration.mirror == "full" || configuration.mirror == "right";
         if (configuration.doorStyle == "hinged")
         {
-            CreateHingedDoor("Left door", -1, new Vector3(-width / 2f + thickness, height / 2f, depth / 2f + doorThickness / 2f), doorWidth, doorHeight, doorThickness, leftMirror, frontMaterial, mirrorMaterial, metalMaterial);
-            CreateHingedDoor("Right door", 1, new Vector3(width / 2f - thickness, height / 2f, depth / 2f + doorThickness / 2f), doorWidth, doorHeight, doorThickness, rightMirror, frontMaterial, mirrorMaterial, metalMaterial);
+            CreateHingedDoor("Left door", -1, new Vector3(-width / 2f + thickness, height / 2f, depth / 2f + doorThickness / 2f), doorWidth, doorHeight, doorThickness, leftMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
+            CreateHingedDoor("Right door", 1, new Vector3(width / 2f - thickness, height / 2f, depth / 2f + doorThickness / 2f), doorWidth, doorHeight, doorThickness, rightMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
         }
         else
         {
-            CreateSlidingDoor("Left sliding door", -1, depth, doorWidth, doorHeight, doorThickness, leftMirror, frontMaterial, mirrorMaterial, metalMaterial);
-            CreateSlidingDoor("Right sliding door", 1, depth, doorWidth, doorHeight, doorThickness, rightMirror, frontMaterial, mirrorMaterial, metalMaterial);
+            CreateSlidingDoor("Left sliding door", -1, depth, doorWidth, doorHeight, doorThickness, leftMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
+            CreateSlidingDoor("Right sliding door", 1, depth, doorWidth, doorHeight, doorThickness, rightMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
         }
 
         orbitCamera?.SetTarget(new Vector3(0f, height * 0.5f, 0f));
@@ -491,7 +491,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
     }
 
-    private void CreateHingedDoor(string name, int direction, Vector3 hingePosition, float doorWidth, float doorHeight, float doorThickness, bool hasMirror, Material frontMaterial, Material mirrorMaterial, Material metalMaterial)
+    private void CreateHingedDoor(string name, int direction, Vector3 hingePosition, float doorWidth, float doorHeight, float doorThickness, bool hasMirror, bool startOpen, Material frontMaterial, Material mirrorMaterial, Material metalMaterial)
     {
         var pivot = new GameObject(name + " hinge").transform;
         pivot.SetParent(wardrobeRoot, false);
@@ -508,10 +508,10 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         var handleX = direction < 0 ? doorWidth - 0.055f : -doorWidth + 0.055f;
         CreateSphere(pivot, name + " handle", new Vector3(handleX, 0f, doorThickness / 2f + 0.025f), 0.018f, metalMaterial);
         var openAngle = specification.geometry.doors.hingedOpenDegrees * direction;
-        doorMotions.Add(DoorMotion.ForRotation(pivot, Quaternion.Euler(0f, openAngle, 0f), specification.geometry.doors.openDamping));
+        doorMotions.Add(DoorMotion.ForRotation(pivot, Quaternion.Euler(0f, openAngle, 0f), specification.geometry.doors.openDamping, startOpen));
     }
 
-    private void CreateSlidingDoor(string name, int direction, float depth, float doorWidth, float doorHeight, float doorThickness, bool hasMirror, Material frontMaterial, Material mirrorMaterial, Material metalMaterial)
+    private void CreateSlidingDoor(string name, int direction, float depth, float doorWidth, float doorHeight, float doorThickness, bool hasMirror, bool startOpen, Material frontMaterial, Material mirrorMaterial, Material metalMaterial)
     {
         var closedX = direction * doorWidth * specification.geometry.doors.slidingClosedRatio;
         var openedX = direction * doorWidth * specification.geometry.doors.slidingOpenRatio;
@@ -526,7 +526,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
 
         CreatePart(door, name + " handle", new Vector3(-direction * doorWidth * 0.43f, 0f, doorThickness / 2f + 0.025f), new Vector3(0.014f, 0.09f, 0.018f), metalMaterial);
-        doorMotions.Add(DoorMotion.ForPosition(door, new Vector3(openedX, door.localPosition.y, door.localPosition.z), specification.geometry.doors.openDamping));
+        doorMotions.Add(DoorMotion.ForPosition(door, new Vector3(openedX, door.localPosition.y, door.localPosition.z), specification.geometry.doors.openDamping, startOpen));
     }
 
     private void CreateRail(Vector3 position, float length, float radius, Material material)
@@ -766,32 +766,40 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         private readonly Vector3 openPosition;
         private readonly float damping;
 
-        private DoorMotion(Transform target, Quaternion openRotation, float damping)
+        private DoorMotion(Transform target, Quaternion openRotation, float damping, bool startOpen)
         {
             this.target = target;
             animateRotation = true;
             closedRotation = target.localRotation;
             this.openRotation = openRotation;
             this.damping = damping;
+            if (startOpen)
+            {
+                target.localRotation = openRotation;
+            }
         }
 
-        private DoorMotion(Transform target, Vector3 openPosition, float damping)
+        private DoorMotion(Transform target, Vector3 openPosition, float damping, bool startOpen)
         {
             this.target = target;
             animateRotation = false;
             closedPosition = target.localPosition;
             this.openPosition = openPosition;
             this.damping = damping;
+            if (startOpen)
+            {
+                target.localPosition = openPosition;
+            }
         }
 
-        public static DoorMotion ForRotation(Transform target, Quaternion openRotation, float damping)
+        public static DoorMotion ForRotation(Transform target, Quaternion openRotation, float damping, bool startOpen)
         {
-            return new DoorMotion(target, openRotation, damping);
+            return new DoorMotion(target, openRotation, damping, startOpen);
         }
 
-        public static DoorMotion ForPosition(Transform target, Vector3 openPosition, float damping)
+        public static DoorMotion ForPosition(Transform target, Vector3 openPosition, float damping, bool startOpen)
         {
-            return new DoorMotion(target, openPosition, damping);
+            return new DoorMotion(target, openPosition, damping, startOpen);
         }
 
         public void Tick(bool open, float deltaTime)
