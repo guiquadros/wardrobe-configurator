@@ -44,10 +44,10 @@ const WOOD_FRAGMENT_SHADER = `
   void main() {
     vec2 grainUv = vUv * vec2(uScale, uScale * 0.22);
     float warp = noise(grainUv * 2.0) * 0.16;
-    float grain = sin((grainUv.x + warp + noise(grainUv * 0.55) * 0.09) * 52.0);
-    grain = smoothstep(-0.15, 0.82, grain + noise(grainUv * 4.0) * 0.3);
-    float pores = noise(grainUv * 22.0) * 0.08;
-    vec3 wood = mix(uDarkWood, uLightWood, clamp(grain + pores, 0.0, 1.0));
+    float bandSignal = sin((grainUv.x + warp + noise(grainUv * 0.55) * 0.09) * 15.0);
+    float pores = noise(grainUv * 22.0) - 0.5;
+    float grain = clamp(0.66 + bandSignal * 0.14 + pores * 0.08, 0.0, 1.0);
+    vec3 wood = mix(uDarkWood, uLightWood, grain);
     gl_FragColor = vec4(wood, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -99,8 +99,8 @@ function makeWoodMaterial(finishId: WardrobeInput["finish"]): THREE.ShaderMateri
   });
 }
 
-function DoorMirror({ width, height, depth, material }: { width: number; height: number; depth: number; material: THREE.Material }) {
-  return box([0, 0, depth / 2 + 0.017], [width * 0.86, height * 0.82, 0.012], material);
+function DoorMirror({ width, height, depth, localX = 0, material }: { width: number; height: number; depth: number; localX?: number; material: THREE.Material }) {
+  return box([localX, 0, depth / 2 + 0.017], [width * 0.86, height * 0.82, 0.012], material);
 }
 
 function HingedDoor({
@@ -146,7 +146,7 @@ function HingedDoor({
   return (
     <group ref={group} position={position}>
       {box([localX, 0, 0], [doorWidth, doorHeight, doorThickness], frontMaterial)}
-      {mirror && <DoorMirror width={doorWidth} height={doorHeight} depth={doorThickness} material={mirrorMaterial} />}
+      {mirror && <DoorMirror width={doorWidth} height={doorHeight} depth={doorThickness} localX={localX} material={mirrorMaterial} />}
       <mesh position={[handleX, 0, doorThickness / 2 + 0.025]} material={metalMaterial} castShadow>
         <sphereGeometry args={[0.018, 12, 8]} />
       </mesh>

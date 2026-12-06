@@ -2,6 +2,7 @@ Shader "Formify/Procedural Wood"
 {
     Properties
     {
+        _Color ("Tint", Color) = (1, 1, 1, 1)
         _LightWood ("Light grain", Color) = (0.78, 0.59, 0.39, 1)
         _DarkWood ("Dark grain", Color) = (0.36, 0.24, 0.15, 1)
         _GrainScale ("Grain scale", Range(2, 20)) = 8
@@ -13,12 +14,15 @@ Shader "Formify/Procedural Wood"
 
         Pass
         {
+            Tags { "LightMode"="ForwardBase" }
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
+            #pragma multi_compile_fwdbase
             #include "UnityCG.cginc"
             #include "Lighting.cginc"
 
+            fixed4 _Color;
             fixed4 _LightWood;
             fixed4 _DarkWood;
             float _GrainScale;
@@ -34,6 +38,7 @@ Shader "Formify/Procedural Wood"
             {
                 float2 uv : TEXCOORD0;
                 float3 worldNormal : TEXCOORD1;
+                float3 worldPosition : TEXCOORD2;
                 float4 vertex : SV_POSITION;
             };
 
@@ -58,6 +63,7 @@ Shader "Formify/Procedural Wood"
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
                 o.worldNormal = UnityObjectToWorldNormal(v.normal);
+                o.worldPosition = mul(unity_ObjectToWorld, v.vertex).xyz;
                 return o;
             }
 
@@ -65,16 +71,20 @@ Shader "Formify/Procedural Wood"
             {
                 float2 grainUv = i.uv * float2(_GrainScale, _GrainScale * 0.22);
                 float warp = noise2d(grainUv * 2.0) * 0.16;
-                float bands = sin((grainUv.x + warp + noise2d(grainUv * 0.55) * 0.09) * 52.0);
-                bands = smoothstep(-0.15, 0.82, bands + noise2d(grainUv * 4.0) * 0.3);
-                float pores = noise2d(grainUv * 22.0) * 0.08;
-                float grain = saturate(bands + pores);
-                float3 wood = lerp(_DarkWood.rgb, _LightWood.rgb, grain);
+                float bandSignal = sin((grainUv.x + warp + noise2d(grainUv * 0.55) * 0.09) * 15.0);
+                // A restrained colour shift reads as timber at product-view distance;
+                // a hard threshold produces a distracting zebra pattern.
+                float pores = noise2d(grainUv * 22.0) - 0.5;
+                float grain = saturate(0.66 + bandSignal * 0.14 + pores * 0.08);
+                float3 wood = lerp(_DarkWood.rgb, _LightWood.rgb, grain) * _Color.rgb;
                 float3 normal = normalize(i.worldNormal);
-                float3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
+                float3 lightDirection = normalize(UnityWorldSpaceLightDir(i.worldPosition));
                 float direct = saturate(dot(normal, lightDirection));
-                float3 ambient = ShadeSH9(float4(normal, 1.0));
-                return fixed4(wood * (ambient + _LightColor0.rgb * direct), 1.0);
+                // SH harmonics can return a negative lobe for side-facing normals.
+                // Clamp it before applying the timber colour so a lit side never turns black.
+                float3 ambient = max(ShadeSH9(float4(normal, 1.0)), 0.0);
+                float3 lighting = ambient + _LightColor0.rgb * (0.16 + direct * 0.84);
+                return fixed4(wood * lighting, 1.0);
             }
             ENDCG
         }

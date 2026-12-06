@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 public sealed class WardrobeDemoBootstrap : MonoBehaviour
 {
@@ -182,19 +183,28 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
     private void BuildEnvironment()
     {
         var floorColor = ParseColor(specification.materials.floor.color);
-        RenderSettings.ambientLight = Color.Lerp(floorColor, Color.white, 0.15f);
-
-        var lightObject = new GameObject("Demo Directional Light");
-        var light = lightObject.AddComponent<Light>();
-        light.type = LightType.Directional;
-        light.intensity = 1.7f;
-        lightObject.transform.rotation = Quaternion.Euler(38f, -32f, 0f);
+        ConfigureStudioAmbientLight();
+        CreateDirectionalLight(
+            "Warm key light",
+            ParseColor("#fff1dc"),
+            0.72f,
+            Quaternion.LookRotation(new Vector3(3f, -6f, -5f)),
+            LightShadows.Soft,
+            0.42f);
+        CreateDirectionalLight(
+            "Cool fill light",
+            ParseColor("#dbe4ed"),
+            0.28f,
+            Quaternion.LookRotation(new Vector3(-4f, -3f, 4f)),
+            LightShadows.None,
+            0f);
 
         var cameraObject = new GameObject("Demo Camera");
         var camera = cameraObject.AddComponent<Camera>();
         camera.clearFlags = CameraClearFlags.SolidColor;
         camera.backgroundColor = floorColor;
-        camera.fieldOfView = 35f;
+        camera.fieldOfView = 34f;
+        camera.allowHDR = true;
         cameraObject.tag = "MainCamera";
         cameraObject.AddComponent<AudioListener>();
         orbitCamera = cameraObject.AddComponent<WardrobeOrbitCamera>();
@@ -206,6 +216,30 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         floorMaterial = CreateStandardMaterial(specification.materials.floor);
         generatedMaterials.Remove(floorMaterial);
         floor.GetComponent<Renderer>().sharedMaterial = floorMaterial;
+    }
+
+    private static void ConfigureStudioAmbientLight()
+    {
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = ParseColor("#aaa39a");
+        RenderSettings.ambientEquatorColor = ParseColor("#827c73");
+        RenderSettings.ambientGroundColor = ParseColor("#5b554e");
+        RenderSettings.ambientIntensity = 0.8f;
+        RenderSettings.reflectionIntensity = 0.55f;
+    }
+
+    private static void CreateDirectionalLight(string name, Color color, float intensity, Quaternion rotation, LightShadows shadows, float shadowStrength)
+    {
+        var lightObject = new GameObject(name);
+        var light = lightObject.AddComponent<Light>();
+        light.type = LightType.Directional;
+        light.color = color;
+        light.intensity = intensity;
+        light.shadows = shadows;
+        light.shadowStrength = shadowStrength;
+        light.shadowBias = 0.03f;
+        light.shadowNormalBias = 0.35f;
+        lightObject.transform.rotation = rotation;
     }
 
     private void RebuildWardrobe()
@@ -285,7 +319,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             CreateSlidingDoor("Right sliding door", 1, depth, doorWidth, doorHeight, doorThickness, rightMirror, frontMaterial, mirrorMaterial, metalMaterial);
         }
 
-        orbitCamera?.SetTarget(new Vector3(0f, height * 0.48f, 0f));
+        orbitCamera?.SetTarget(new Vector3(0f, height * 0.5f, 0f));
     }
 
     private Dictionary<string, float> BuildVariables(float width, float height, float depth, float thickness, float shelfThickness, float innerWidth, float bodyHeight, float shelfDepth)
@@ -350,7 +384,9 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         CreatePart(pivot, name, new Vector3(localDoorX, 0f, 0f), new Vector3(doorWidth, doorHeight, doorThickness), frontMaterial);
         if (hasMirror)
         {
-            CreatePart(pivot, name + " mirror", new Vector3(0f, 0f, doorThickness / 2f + 0.017f), new Vector3(doorWidth * 0.86f, doorHeight * 0.82f, 0.012f), mirrorMaterial);
+            // The hinge is the pivot, not the door centre. Keep the mirror in the
+            // same local X position as its panel so it swings with that panel.
+            CreatePart(pivot, name + " mirror", new Vector3(localDoorX, 0f, doorThickness / 2f + 0.017f), new Vector3(doorWidth * 0.86f, doorHeight * 0.82f, 0.012f), mirrorMaterial);
         }
 
         var handleX = direction < 0 ? doorWidth - 0.055f : -doorWidth + 0.055f;

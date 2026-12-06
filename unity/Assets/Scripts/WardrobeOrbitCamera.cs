@@ -2,9 +2,11 @@ using UnityEngine;
 
 public sealed class WardrobeOrbitCamera : MonoBehaviour
 {
-    private const float DefaultDistance = 5.35f;
-    private const float DefaultYaw = 38f;
-    private const float DefaultPitch = 18f;
+    // Matches the front-right, lightly elevated editorial angle used by the web preview.
+    // ApplyTransform orbits from -Z, so 216° places this camera at +X / +Z.
+    private const float DefaultDistance = 6.35f;
+    private const float DefaultYaw = 216f;
+    private const float DefaultPitch = 12f;
 
     private Vector3 target;
     private float distance = DefaultDistance;
