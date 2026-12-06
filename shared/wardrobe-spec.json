@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 1,
+  "unit": "centimeters",
+  "dimensions": {
+    "width": { "min": 100, "max": 300, "step": 5, "label": "Width" },
+    "height": { "min": 180, "max": 260, "step": 5, "label": "Height" },
+    "depth": { "min": 45, "max": 80, "step": 1, "label": "Depth" }
+  },
+  "defaults": {
+    "name": "Sunday morning",
+    "width": 180,
+    "height": 220,
+    "depth": 60,
+    "finish": "oak",
+    "accentColor": "#e9e3d8",
+    "doorStyle": "hinged",
+    "mirror": "right",
+    "interiorLayout": "mixed",
+    "drawerCount": 2,
+    "drawerPosition": "bottom"
+  },
+  "finishes": [
+    {
+      "id": "oak",
+      "label": "Natural oak",
+      "kind": "wood",
+      "lightWood": "#c89c69",
+      "darkWood": "#745238",
+      "grainScale": 8
+    },
+    {
+      "id": "walnut",
+      "label": "Smoked walnut",
+      "kind": "wood",
+      "lightWood": "#926342",
+      "darkWood": "#38251d",
+      "grainScale": 9.5
+    },
+    {
+      "id": "painted",
+      "label": "Colour study",
+      "kind": "paint",
+      "baseColor": "#cfc8ba",
+      "roughness": 0.62
+    }
+  ],
+  "accentColors": [
+    { "name": "Chalk", "value": "#e9e3d8" },
+    { "name": "Sage", "value": "#89917a" },
+    { "name": "Terracotta", "value": "#bc7254" },
+    { "name": "Ink", "value": "#39434a" }
+  ],
+  "options": {
+    "doorStyles": ["hinged", "sliding"],
+    "mirrors": ["none", "full", "left", "right"],
+    "interiorLayouts": ["hanging", "shelves", "mixed"],
+    "drawerPositions": ["bottom", "middle", "top"]
+  },
+  "materials": {
+    "metal": { "color": "#847766", "metalness": 0.65, "roughness": 0.28 },
+    "mirror": { "color": "#a9c2c0", "metalness": 0.78, "roughness": 0.16 },
+    "floor": { "color": "#e9e5dd", "roughness": 0.92 }
+  },
+  "geometry": {
+    "panelThicknessCm": 3.5,
+    "shelfThicknessCm": 2.2,
+    "doorThicknessCm": 2.6,
+    "shelfLowRatio": 0.38,
+    "shelfHighRatio": 0.68,
+    "shelfMiddleRatio": 0.52,
+    "mixedRailRatio": 0.84,
+    "hangingRailRatio": 0.88,
+    "railRadiusCm": 1.2,
+    "drawer": {
+      "bottomRatio": 0.1,
+      "middleRatio": 0.38,
+      "topRatio": 0.66,
+      "heightRatio": 0.085,
+      "maxHeightCm": 14.5,
+      "minimumDepthCm": 24,
+      "frontInsetCm": 3.5,
+      "frontThicknessCm": 2.6,
+      "handleRadiusCm": 1.8
+    },
+    "doors": {
+      "hingedOpenDegrees": 115,
+      "slidingClosedRatio": 0.43,
+      "slidingOpenRatio": 1.6,
+      "openDamping": 8
+    }
+  },
+  "boxParts": [
+    {
+      "id": "left-side",
+      "label": "Left side",
+      "material": "carcass",
+      "position": ["-halfWidth + halfThickness", "halfHeight", "zero"],
+      "size": ["thickness", "height", "depth"]
+    },
+    {
+      "id": "right-side",
+      "label": "Right side",
+      "material": "carcass",
+      "position": ["halfWidth - halfThickness", "halfHeight", "zero"],
+      "size": ["thickness", "height", "depth"]
+    },
+    {
+      "id": "top",
+      "label": "Top",
+      "material": "carcass",
+      "position": ["zero", "height - halfThickness", "zero"],
+      "size": ["innerWidth", "thickness", "depth"]
+    },
+    {
+      "id": "base",
+      "label": "Base",
+      "material": "carcass",
+      "position": ["zero", "halfThickness", "zero"],
+      "size": ["innerWidth", "thickness", "depth"]
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "material": "carcass",
+      "position": ["zero", "halfHeight", "-halfDepth + halfThickness"],
+      "size": ["innerWidth", "bodyHeight", "thickness"]
+    },
+    {
+      "id": "shelf-low",
+      "label": "Lower shelf",
+      "material": "interior",
+      "layouts": ["mixed", "shelves"],
+      "position": ["zero", "shelfLowY", "zero"],
+      "size": ["innerWidth", "shelfThickness", "shelfDepth"]
+    },
+    {
+      "id": "shelf-high",
+      "label": "Upper shelf",
+      "material": "interior",
+      "layouts": ["mixed", "shelves"],
+      "position": ["zero", "shelfHighY", "zero"],
+      "size": ["innerWidth", "shelfThickness", "shelfDepth"]
+    },
+    {
+      "id": "shelf-middle",
+      "label": "Middle shelf",
+      "material": "interior",
+      "layouts": ["shelves"],
+      "position": ["zero", "shelfMiddleY", "zero"],
+      "size": ["innerWidth", "shelfThickness", "shelfDepth"]
+    }
+  ]
+}

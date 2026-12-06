@@ -1,22 +1,14 @@
-export const CONFIG_VERSION = 1 as const;
+import wardrobeSpecification from "../../shared/wardrobe-spec.json";
 
-export const DIMENSION_LIMITS = {
-  width: { min: 100, max: 300, step: 5, label: "Width" },
-  height: { min: 180, max: 260, step: 5, label: "Height" },
-  depth: { min: 45, max: 80, step: 1, label: "Depth" },
-} as const;
-
-export const FINISHES = ["oak", "walnut", "painted"] as const;
-export const ACCENT_COLORS = [
-  { name: "Chalk", value: "#e9e3d8" },
-  { name: "Sage", value: "#89917a" },
-  { name: "Terracotta", value: "#bc7254" },
-  { name: "Ink", value: "#39434a" },
-] as const;
-export const DOOR_STYLES = ["hinged", "sliding"] as const;
-export const MIRROR_OPTIONS = ["none", "full", "left", "right"] as const;
-export const INTERIOR_LAYOUTS = ["hanging", "shelves", "mixed"] as const;
-export const DRAWER_POSITIONS = ["bottom", "middle", "top"] as const;
+export const WARDROBE_SPEC = wardrobeSpecification;
+export const CONFIG_VERSION = WARDROBE_SPEC.schemaVersion;
+export const DIMENSION_LIMITS = WARDROBE_SPEC.dimensions;
+export const FINISHES = WARDROBE_SPEC.finishes.map((finish) => finish.id);
+export const ACCENT_COLORS = WARDROBE_SPEC.accentColors;
+export const DOOR_STYLES = WARDROBE_SPEC.options.doorStyles;
+export const MIRROR_OPTIONS = WARDROBE_SPEC.options.mirrors;
+export const INTERIOR_LAYOUTS = WARDROBE_SPEC.options.interiorLayouts;
+export const DRAWER_POSITIONS = WARDROBE_SPEC.options.drawerPositions;
 
 export type Finish = (typeof FINISHES)[number];
 export type AccentColor = (typeof ACCENT_COLORS)[number]["value"];
@@ -46,18 +38,12 @@ export type WardrobeInput = Omit<WardrobeConfig, "id" | "updatedAt">;
 
 export const DEFAULT_CONFIG: WardrobeInput = {
   version: CONFIG_VERSION,
-  name: "Sunday morning",
-  width: 180,
-  height: 220,
-  depth: 60,
-  finish: "oak",
-  accentColor: "#e9e3d8",
-  doorStyle: "hinged",
-  mirror: "right",
-  interiorLayout: "mixed",
-  drawerCount: 2,
-  drawerPosition: "bottom",
+  ...WARDROBE_SPEC.defaults,
 };
+
+export function getFinishSpecification(finishId: Finish) {
+  return WARDROBE_SPEC.finishes.find((finish) => finish.id === finishId) ?? WARDROBE_SPEC.finishes[0];
+}
 
 export function isWardrobeInput(value: unknown): value is WardrobeInput {
   if (typeof value !== "object" || value === null) return false;

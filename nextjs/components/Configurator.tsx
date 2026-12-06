@@ -84,6 +84,15 @@ export function Configurator() {
   };
   const price = useMemo(() => estimatePrice(config), [config]);
 
+  const toggleDoors = () => {
+    const nextOpen = !doorsOpen;
+    setDoorsOpen(nextOpen);
+    if (nextOpen) {
+      setFrontView(true);
+      setCameraResetKey((current) => current + 1);
+    }
+  };
+
   const save = async () => {
     setBusy(true);
     setMessage("");
@@ -283,8 +292,8 @@ export function Configurator() {
                   <option value="right">Right door</option>
                 </select>
               </div>
-              <button className={`preview-toggle ${doorsOpen ? "is-open" : ""}`} type="button" onClick={() => setDoorsOpen((open) => !open)}>
-                <span className="toggle-symbol">{doorsOpen ? "−" : "+"}</span>{doorsOpen ? "Close doors in preview" : "Open doors in preview"}
+              <button className={`preview-toggle ${doorsOpen ? "is-open" : ""}`} type="button" onClick={toggleDoors}>
+                <span className="toggle-symbol">{doorsOpen ? "−" : "+"}</span>{doorsOpen ? "Close doors in preview" : "Open doors fully — reveal interior"}
                 <span className="toggle-arrow">↗</span>
               </button>
             </section>

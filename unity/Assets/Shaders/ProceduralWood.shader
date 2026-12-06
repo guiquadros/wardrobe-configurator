@@ -17,6 +17,7 @@ Shader "Formify/Procedural Wood"
             #pragma vertex vert
             #pragma fragment frag
             #include "UnityCG.cginc"
+            #include "Lighting.cginc"
 
             fixed4 _LightWood;
             fixed4 _DarkWood;
@@ -25,12 +26,14 @@ Shader "Formify/Procedural Wood"
             struct appdata
             {
                 float4 vertex : POSITION;
+                float3 normal : NORMAL;
                 float2 uv : TEXCOORD0;
             };
 
             struct v2f
             {
                 float2 uv : TEXCOORD0;
+                float3 worldNormal : TEXCOORD1;
                 float4 vertex : SV_POSITION;
             };
 
@@ -54,6 +57,7 @@ Shader "Formify/Procedural Wood"
                 v2f o;
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = v.uv;
+                o.worldNormal = UnityObjectToWorldNormal(v.normal);
                 return o;
             }
 
@@ -65,7 +69,12 @@ Shader "Formify/Procedural Wood"
                 bands = smoothstep(-0.15, 0.82, bands + noise2d(grainUv * 4.0) * 0.3);
                 float pores = noise2d(grainUv * 22.0) * 0.08;
                 float grain = saturate(bands + pores);
-                return lerp(_DarkWood, _LightWood, grain);
+                float3 wood = lerp(_DarkWood.rgb, _LightWood.rgb, grain);
+                float3 normal = normalize(i.worldNormal);
+                float3 lightDirection = normalize(_WorldSpaceLightPos0.xyz);
+                float direct = saturate(dot(normal, lightDirection));
+                float3 ambient = ShadeSH9(float4(normal, 1.0));
+                return fixed4(wood * (ambient + _LightColor0.rgb * direct), 1.0);
             }
             ENDCG
         }

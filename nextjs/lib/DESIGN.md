@@ -2,7 +2,7 @@
 
 ## Domain model
 
-`lib/wardrobe.ts` defines the canonical configuration type, defaults, supported option values, range constraints, validation, and the illustrative price function. Keeping this knowledge outside React and Three.js prevents the API, controls, and renderer from quietly adopting different rules.
+`lib/wardrobe.ts` exposes the canonical configuration type, validation, and the illustrative price function. The options, defaults, range constraints, finish parameters, and fixed mesh recipe originate in `../../shared/wardrobe-spec.json`. Keeping this knowledge outside React and Three.js prevents the API, controls, renderers, and Unity project from quietly adopting different rules.
 
 Dimensions are centimeters in saved data. Rendering converts to meters in one place. New saved records receive a UUID and timestamp on the server; clients do not get to choose a storage path or arbitrary ID.
 

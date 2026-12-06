@@ -2,7 +2,7 @@
 
 ## Goal
 
-Deliver a polished, self-contained prototype for configuring a made-to-measure wardrobe. The web application demonstrates a clear flow from React controls, through a typed configuration model, into a procedural Three.js scene and a Next.js API. A small Unity project recreates the procedural wood treatment and builds a wardrobe from primitives at runtime.
+Deliver a polished, self-contained prototype for configuring a made-to-measure wardrobe. The web application demonstrates a clear flow from React controls, through a typed configuration model, into a procedural Three.js scene and a Next.js API. The Unity project reads the same engine-neutral wardrobe recipe, recreates the procedural wood treatment, and builds the equivalent native mesh assembly at runtime.
 
 ## Experience
 
@@ -10,7 +10,7 @@ The configurator opens on a warm, editorial workshop-style screen: a live 3D war
 
 - Set width, height, and depth within safe, documented ranges.
 - Choose a carcass finish and accent color.
-- Select hinged or sliding doors, open hinged doors in the preview, and add a full-height mirror or a mirrored door.
+- Select hinged or sliding doors, open either door style completely clear of the aperture to inspect the interior, and add a full-height mirror or a mirrored door.
 - Choose an interior layout (hanging, shelves, or mixed) and change the number of drawers and their vertical position.
 - Orbit and zoom the 3D preview, reset the camera, and view a front elevation.
 - Name and save configurations, load a previous configuration, and delete saved entries.
@@ -20,7 +20,7 @@ Controls stay usable at narrow viewport sizes; the preview remains the primary f
 
 ## Wardrobe construction
 
-The wardrobe is assembled from box meshes rather than an imported model. Dimensions are in centimeters in the domain model and converted to Three.js world units (meters) at the rendering boundary. The carcass consists of two sides, top, bottom, and back. Interior shelves, hanging rail, drawers, drawer fronts, and doors are independently generated from the same configuration. This makes resizing and material swaps predictable and keeps the model inspectable.
+The wardrobe is assembled from box meshes rather than an imported model. Dimensions are in centimeters in the domain model and converted to Three.js world units (meters) at the rendering boundary. The carcass consists of two sides, top, bottom, and back. Interior shelves, hanging rail, drawers, drawer fronts, and doors are independently generated from the same configuration. The fixed panels are declared once in `../shared/wardrobe-spec.json` as symbolic box recipes; Three.js evaluates that blueprint into its native `BoxGeometry` objects.
 
 The custom GLSL shader produces a procedural wood grain from UV coordinates and shader noise; no image texture or downloaded model is required. Other finishes use Three.js standard materials. Mirror surfaces use a reflective-looking, tinted material as a lightweight visual proxy, not a real-time reflection pass.
 
@@ -45,13 +45,14 @@ The JSON store is appropriate for local development and a single Node process. I
 - **Three.js via React Three Fiber:** declarative scene graph, orbit controls, shadows, and procedural wardrobe meshes.
 - **GLSL:** custom wood shader material compiled by Three.js.
 - **Persistence:** validated JSON file under `data/`, created on first write and excluded from version control.
-- **Unity:** standalone Built-in Render Pipeline project; a custom ShaderLab shader recreates the grain and a runtime bootstrap constructs the sample wardrobe from primitive meshes.
+- **Shared recipe:** one versioned JSON source for dimension rules, finishes, material parameters, panel and shelf measurements, and door travel.
+- **Unity:** standalone Built-in Render Pipeline project; a custom ShaderLab shader recreates the grain and a runtime bootstrap reads the recipe, constructs the sample wardrobe from primitive meshes, and exposes runtime configuration controls.
 
 ## Boundaries and deliberate prototype choices
 
 - Dimensions are constrained to width 100–300 cm, height 180–260 cm, depth 45–80 cm.
 - The price is an illustrative estimate, not a quote or checkout flow.
-- Door motion is a visualization; no collision or manufacturing constraints are simulated.
+- Doors use damped visual motion. Sliding doors deliberately travel beyond the cabinet sides in the open preview so the complete interior can be inspected; collision and manufacturing constraints are not simulated.
 - The Unity sample is source-first: open the project in Unity and run its included scene. Unity editor/binary assets are not required to understand or inspect the shader and procedural build script.
 - No authentication is included; saved configurations are shared in this local demo.
 

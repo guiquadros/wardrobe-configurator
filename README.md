@@ -6,6 +6,7 @@ A full-stack wardrobe configurator prototype built with Next.js, React, Three.js
 
 - `nextjs/` — web application, API, and its technical design notes.
 - `unity/` — Unity project and procedural material demonstration.
+- `shared/` — engine-neutral wardrobe recipe consumed by both applications.
 - `docs/` — original technical assignment.
 
 ## Run the web app
@@ -30,15 +31,15 @@ npm start
 
 - Resize a mesh-built wardrobe and select oak, walnut, or painted finishes.
 - Pick a front color, hinged/sliding doors, mirror placement, interior layout, drawer count, and drawer position.
-- Orbit the preview, open/close doors, and view an updating illustrative estimate.
+- Orbit the preview, fully open/close doors to inspect the interior, and view an updating illustrative estimate.
 - Save, load, list, and delete configurations through Next.js API Route Handlers.
-- Inspect the matching procedural wood shader and generated wardrobe in `unity/`.
+- Inspect the matching procedural wood shader and interactive generated wardrobe in `unity/`.
 
 The local JSON repository is designed for a single Node process and local use. It is not durable or concurrency-safe across multiple server instances and should be replaced with SQLite or a hosted database for deployment.
 
 ## Unity demo
 
-Open `unity/` in Unity, open `Assets/Scenes/WardrobeWoodDemo.unity`, and press Play. The scene bootstrap builds a cabinet from primitive meshes and assigns the custom material at runtime.
+Open `unity/` in Unity, open `Assets/Scenes/WardrobeWoodDemo.unity`, and press Play. The scene bootstrap loads the same recipe as the web app, builds a native Unity mesh assembly, and assigns the custom material at runtime. The in-game panel changes dimensions, finish, doors, interior, drawers, and mirrors; right-drag orbits, the scroll wheel zooms, and Space opens or closes the doors.
 
 ## Documentation map
 
@@ -49,3 +50,4 @@ Open `unity/` in Unity, open `Assets/Scenes/WardrobeWoodDemo.unity`, and press P
 - [`nextjs/lib/DESIGN.md`](./nextjs/lib/DESIGN.md) — configuration model and file-backed persistence.
 - [`nextjs/app/api/configurations/DESIGN.md`](./nextjs/app/api/configurations/DESIGN.md) — REST contract and validation.
 - [`unity/DESIGN.md`](./unity/DESIGN.md) — Unity scene, procedural construction, and ShaderLab.
+- [`shared/DESIGN.md`](./shared/DESIGN.md) — the cross-engine recipe and asset-sharing boundary.
