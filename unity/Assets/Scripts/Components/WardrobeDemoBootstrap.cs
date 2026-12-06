@@ -7,10 +7,11 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.Rendering;
 using WardrobeConfigurator.DTO;
+using WardrobeConfigurator.Wardrobe;
 
-namespace WardrobeConfigurator
+namespace WardrobeConfigurator.Components
 {
-    public sealed partial class WardrobeDemoBootstrap : MonoBehaviour
+    public sealed class WardrobeDemoBootstrap : MonoBehaviour
     {
         [SerializeField]
         private bool showRuntimeControls = true;

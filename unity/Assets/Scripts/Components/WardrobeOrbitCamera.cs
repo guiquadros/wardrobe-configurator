@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace WardrobeConfigurator
+namespace WardrobeConfigurator.Components
 {
     public sealed class WardrobeOrbitCamera : MonoBehaviour
     {
