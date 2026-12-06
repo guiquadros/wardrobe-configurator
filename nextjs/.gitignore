@@ -18,12 +18,3 @@ dist/
 .idea/
 .vscode/
 *.swp
-
-# Unity generated folders
-unity/Library/
-unity/Temp/
-unity/Obj/
-unity/Build/
-unity/Builds/
-unity/Logs/
-unity/UserSettings/
