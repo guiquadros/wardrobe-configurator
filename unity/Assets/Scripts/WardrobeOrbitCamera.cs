@@ -4,28 +4,14 @@ public sealed class WardrobeOrbitCamera : MonoBehaviour
 {
     // Matches the front-right, lightly elevated editorial angle used by the web preview.
     // ApplyTransform orbits from -Z, so 216° places this camera at +X / +Z.
-    private const float DefaultDistance = 6.35f;
-    private const float DefaultYaw = 216f;
-    private const float DefaultPitch = 12f;
+    private const float defaultDistance = 6.35f;
+    private const float defaultYaw = 216f;
+    private const float defaultPitch = 12f;
 
+    private float _distance = defaultDistance;
+    private float _pitch = defaultPitch;
+    private float _yaw = defaultYaw;
     private Vector3 _target;
-    private float _distance = DefaultDistance;
-    private float _yaw = DefaultYaw;
-    private float _pitch = DefaultPitch;
-
-    public void SetTarget(Vector3 value)
-    {
-        _target = value;
-        ApplyTransform();
-    }
-
-    public void ResetView()
-    {
-        _distance = DefaultDistance;
-        _yaw = DefaultYaw;
-        _pitch = DefaultPitch;
-        ApplyTransform();
-    }
 
     private void LateUpdate()
     {
@@ -36,11 +22,22 @@ public sealed class WardrobeOrbitCamera : MonoBehaviour
         }
 
         var scroll = Input.GetAxis("Mouse ScrollWheel");
-        if (Mathf.Abs(scroll) > 0.001f)
-        {
-            _distance = Mathf.Clamp(_distance - scroll * 1.25f, 2.2f, 8f);
-        }
+        if (Mathf.Abs(scroll) > 0.001f) _distance = Mathf.Clamp(_distance - scroll * 1.25f, 2.2f, 8f);
 
+        ApplyTransform();
+    }
+
+    public void SetTarget(Vector3 value)
+    {
+        _target = value;
+        ApplyTransform();
+    }
+
+    public void ResetView()
+    {
+        _distance = defaultDistance;
+        _yaw = defaultYaw;
+        _pitch = defaultPitch;
         ApplyTransform();
     }
 
