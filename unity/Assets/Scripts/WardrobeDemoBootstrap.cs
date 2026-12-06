@@ -7,34 +7,37 @@ using UnityEngine.Networking;
 
 public sealed class WardrobeDemoBootstrap : MonoBehaviour
 {
-    [SerializeField] private bool showRuntimeControls = true;
-    [SerializeField] private string configurationsApiUrl = "http://localhost:3000/api/configurations";
+    [SerializeField]
+    private bool _showRuntimeControls = true;
 
-    private readonly List<DoorMotion> doorMotions = new List<DoorMotion>();
-    private readonly List<Material> generatedMaterials = new List<Material>();
+    [SerializeField]
+    private string _configurationsApiUrl = "http://localhost:3000/api/configurations";
 
-    private WardrobeSpecification specification;
-    private WardrobeConfiguration configuration;
-    private Transform wardrobeRoot;
-    private WardrobeOrbitCamera orbitCamera;
-    private Material floorMaterial;
-    private bool doorsOpen;
-    private SavedConfiguration[] savedConfigurations = Array.Empty<SavedConfiguration>();
-    private string apiStatus = "Saved web designs: not loaded";
-    private Vector2 savedDesignScroll;
-    private Vector2 configuratorScroll;
-    private GUISkin configuratorSkin;
+    private readonly List<DoorMotion> _doorMotions = new List<DoorMotion>();
+    private readonly List<Material> _generatedMaterials = new List<Material>();
+
+    private WardrobeSpecification _specification;
+    private WardrobeConfiguration _configuration;
+    private Transform _wardrobeRoot;
+    private WardrobeOrbitCamera _orbitCamera;
+    private Material _floorMaterial;
+    private bool _doorsOpen;
+    private SavedConfiguration[] _savedConfigurations = Array.Empty<SavedConfiguration>();
+    private string _apiStatus = "Saved web designs: not loaded";
+    private Vector2 _savedDesignScroll;
+    private Vector2 _configuratorScroll;
+    private GUISkin _configuratorSkin;
 
     private void Start()
     {
-        specification = LoadSpecification();
-        if (specification == null)
+        _specification = LoadSpecification();
+        if (_specification == null)
         {
             enabled = false;
             return;
         }
 
-        configuration = new WardrobeConfiguration(specification.defaults);
+        _configuration = new WardrobeConfiguration(_specification.Defaults);
         BuildEnvironment();
         RebuildWardrobe();
         StartCoroutine(LoadSavedConfigurations());
@@ -42,70 +45,71 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void Update()
     {
-        for (var i = 0; i < doorMotions.Count; i++)
+        for (var i = 0; i < _doorMotions.Count; i++)
         {
-            doorMotions[i].Tick(doorsOpen, Time.deltaTime);
+            _doorMotions[i].Tick(_doorsOpen, Time.deltaTime);
         }
 
         if (Input.GetKeyDown(KeyCode.Space))
         {
-            doorsOpen = !doorsOpen;
+            _doorsOpen = !_doorsOpen;
         }
 
-        if (Input.GetKeyDown(KeyCode.R) && orbitCamera != null)
+        if (Input.GetKeyDown(KeyCode.R) && _orbitCamera != null)
         {
-            orbitCamera.ResetView();
+            _orbitCamera.ResetView();
         }
     }
 
     private void OnGUI()
     {
-        if (!showRuntimeControls || specification == null || configuration == null)
+        if (!_showRuntimeControls || _specification == null || _configuration == null)
         {
             return;
         }
 
-        if (configuratorSkin == null)
+        if (_configuratorSkin == null)
         {
-            configuratorSkin = CreateConfiguratorSkin(GUI.skin);
+            _configuratorSkin = CreateConfiguratorSkin(GUI.skin);
         }
 
         var originalSkin = GUI.skin;
-        GUI.skin = configuratorSkin;
+        GUI.skin = _configuratorSkin;
 
         var panelWidth = Mathf.Min(Screen.width - 32f, Mathf.Min(560f, Mathf.Max(430f, Screen.width * 0.34f)));
         var panelHeight = Screen.height - 32f;
         GUILayout.BeginArea(new Rect(16f, 16f, panelWidth, panelHeight), "Wardrobe configurator", GUI.skin.window);
-        configuratorScroll = GUILayout.BeginScrollView(
-            configuratorScroll,
+        GUILayout.Space(20f);
+        _configuratorScroll = GUILayout.BeginScrollView(
+            _configuratorScroll,
             false,
             true,
             GUILayout.Width(panelWidth - 26f),
             GUILayout.Height(panelHeight - 52f));
-        GUILayout.Label("Shared recipe v" + specification.schemaVersion + " · " + specification.unit);
+        GUILayout.Label("Shared recipe v" + _specification.SchemaVersion + " · " + _specification.Unit);
         GUILayout.Space(6f);
 
-        var newWidth = DrawDimension("Width", configuration.width, specification.dimensions.width);
-        var newHeight = DrawDimension("Height", configuration.height, specification.dimensions.height);
-        var newDepth = DrawDimension("Depth", configuration.depth, specification.dimensions.depth);
-        if (!Mathf.Approximately(newWidth, configuration.width) ||
-            !Mathf.Approximately(newHeight, configuration.height) ||
-            !Mathf.Approximately(newDepth, configuration.depth))
+        var newWidth = DrawDimension("Width", _configuration.Width, _specification.Dimensions.Width);
+        var newHeight = DrawDimension("Height", _configuration.Height, _specification.Dimensions.Height);
+        var newDepth = DrawDimension("Depth", _configuration.Depth, _specification.Dimensions.Depth);
+        if (!Mathf.Approximately(newWidth, _configuration.Width) ||
+            !Mathf.Approximately(newHeight, _configuration.Height) ||
+            !Mathf.Approximately(newDepth, _configuration.Depth))
         {
-            configuration.width = newWidth;
-            configuration.height = newHeight;
-            configuration.depth = newDepth;
+            _configuration.Width = newWidth;
+            _configuration.Height = newHeight;
+            _configuration.Depth = newDepth;
             RebuildWardrobe();
         }
 
         GUILayout.Space(8f);
         GUILayout.Label("Finish");
         GUILayout.BeginHorizontal();
-        foreach (var finish in specification.finishes)
+        foreach (var finish in _specification.Finishes)
         {
-            if (GUILayout.Toggle(configuration.finish == finish.id, finish.label, GUI.skin.button))
+            if (GUILayout.Toggle(_configuration.Finish == finish.Id, finish.Label, GUI.skin.button))
             {
-                SetFinish(finish.id);
+                SetFinish(finish.Id);
             }
         }
         GUILayout.EndHorizontal();
@@ -113,44 +117,44 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.Space(8f);
         GUILayout.Label("Doors");
         GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(configuration.doorStyle == "hinged", "Hinged", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.DoorStyle == "hinged", "Hinged", GUI.skin.button))
         {
             SetDoorStyle("hinged");
         }
-        if (GUILayout.Toggle(configuration.doorStyle == "sliding", "Sliding", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.DoorStyle == "sliding", "Sliding", GUI.skin.button))
         {
             SetDoorStyle("sliding");
         }
         GUILayout.EndHorizontal();
-        if (GUILayout.Button(doorsOpen ? "Close doors" : "Open doors fully"))
+        if (GUILayout.Button(_doorsOpen ? "Close doors" : "Open doors fully"))
         {
-            doorsOpen = !doorsOpen;
+            _doorsOpen = !_doorsOpen;
         }
 
         GUILayout.Space(8f);
         GUILayout.Label("Interior");
         GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(configuration.interiorLayout == "hanging", "Hanging", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.InteriorLayout == "hanging", "Hanging", GUI.skin.button))
         {
             SetInteriorLayout("hanging");
         }
-        if (GUILayout.Toggle(configuration.interiorLayout == "mixed", "Mixed", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.InteriorLayout == "mixed", "Mixed", GUI.skin.button))
         {
             SetInteriorLayout("mixed");
         }
-        if (GUILayout.Toggle(configuration.interiorLayout == "shelves", "Shelves", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.InteriorLayout == "shelves", "Shelves", GUI.skin.button))
         {
             SetInteriorLayout("shelves");
         }
         GUILayout.EndHorizontal();
 
-        GUILayout.Label("Drawers: " + configuration.drawerCount);
-        var newDrawerCount = Mathf.RoundToInt(GUILayout.HorizontalSlider(configuration.drawerCount, 0f, 4f));
-        if (newDrawerCount != configuration.drawerCount)
+        GUILayout.Label("Drawers: " + _configuration.DrawerCount);
+        var newDrawerCount = Mathf.RoundToInt(GUILayout.HorizontalSlider(_configuration.DrawerCount, 0f, 4f));
+        if (newDrawerCount != _configuration.DrawerCount)
         {
-            var doorsWereOpen = doorsOpen;
-            configuration.drawerCount = newDrawerCount;
-            doorsOpen = true;
+            var doorsWereOpen = _doorsOpen;
+            _configuration.DrawerCount = newDrawerCount;
+            _doorsOpen = true;
             RebuildWardrobe(doorsWereOpen);
         }
 
@@ -160,19 +164,19 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         {
             StartCoroutine(LoadSavedConfigurations());
         }
-        GUILayout.Label(apiStatus);
+        GUILayout.Label(_apiStatus);
         GUILayout.BeginHorizontal();
         GUILayout.Label("Design name", GUILayout.Width(110f));
-        configuration.name = GUILayout.TextField(configuration.name, 48);
+        _configuration.Name = GUILayout.TextField(_configuration.Name, 48);
         GUILayout.EndHorizontal();
         if (GUILayout.Button("Save current design to web"))
         {
             StartCoroutine(SaveConfiguration());
         }
-        savedDesignScroll = GUILayout.BeginScrollView(savedDesignScroll, GUILayout.Height(132f));
-        foreach (var saved in savedConfigurations)
+        _savedDesignScroll = GUILayout.BeginScrollView(_savedDesignScroll, GUILayout.Height(132f));
+        foreach (var saved in _savedConfigurations)
         {
-            if (GUILayout.Button(saved.name + " · " + saved.width + " × " + saved.height + " × " + saved.depth + " cm · " + saved.drawerCount + " drawers"))
+            if (GUILayout.Button(saved.Name + " · " + saved.Width + " × " + saved.Height + " × " + saved.Depth + " cm · " + saved.DrawerCount + " drawers"))
             {
                 ApplySavedConfiguration(saved);
             }
@@ -180,15 +184,15 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.EndScrollView();
 
         GUILayout.BeginHorizontal();
-        if (GUILayout.Toggle(configuration.drawerPosition == "bottom", "Bottom", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.DrawerPosition == "bottom", "Bottom", GUI.skin.button))
         {
             SetDrawerPosition("bottom");
         }
-        if (GUILayout.Toggle(configuration.drawerPosition == "middle", "Middle", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.DrawerPosition == "middle", "Middle", GUI.skin.button))
         {
             SetDrawerPosition("middle");
         }
-        if (GUILayout.Toggle(configuration.drawerPosition == "top", "Top", GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.DrawerPosition == "top", "Top", GUI.skin.button))
         {
             SetDrawerPosition("top");
         }
@@ -206,7 +210,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         GUILayout.FlexibleSpace();
         if (GUILayout.Button("Reset camera (R)"))
         {
-            orbitCamera?.ResetView();
+            _orbitCamera?.ResetView();
         }
         GUILayout.Label("Right-drag to orbit · scroll to zoom · Space toggles doors");
         GUILayout.EndScrollView();
@@ -216,9 +220,9 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void OnDestroy()
     {
-        if (configuratorSkin != null)
+        if (_configuratorSkin != null)
         {
-            Destroy(configuratorSkin);
+            Destroy(_configuratorSkin);
         }
     }
 
@@ -250,7 +254,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
 
         var parsed = JsonUtility.FromJson<WardrobeSpecification>(asset.text);
-        if (parsed == null || parsed.schemaVersion < 1 || parsed.defaults == null || parsed.geometry == null)
+        if (parsed == null || parsed.SchemaVersion < 1 || parsed.Defaults == null || parsed.Geometry == null)
         {
             Debug.LogError("The shared wardrobe specification is invalid.");
             return null;
@@ -261,7 +265,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void BuildEnvironment()
     {
-        var floorColor = ParseColor(specification.materials.floor.color);
+        var floorColor = ParseColor(_specification.Materials.Floor.Color);
         ConfigureStudioAmbientLight();
         CreateDirectionalLight(
             "Warm key light",
@@ -286,15 +290,15 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         camera.allowHDR = true;
         cameraObject.tag = "MainCamera";
         cameraObject.AddComponent<AudioListener>();
-        orbitCamera = cameraObject.AddComponent<WardrobeOrbitCamera>();
+        _orbitCamera = cameraObject.AddComponent<WardrobeOrbitCamera>();
 
         var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
         floor.name = "Neutral display floor";
         floor.transform.position = new Vector3(0f, -0.01f, 0f);
         floor.transform.localScale = new Vector3(3f, 1f, 3f);
-        floorMaterial = CreateStandardMaterial(specification.materials.floor);
-        generatedMaterials.Remove(floorMaterial);
-        floor.GetComponent<Renderer>().sharedMaterial = floorMaterial;
+        _floorMaterial = CreateStandardMaterial(_specification.Materials.Floor);
+        _generatedMaterials.Remove(_floorMaterial);
+        floor.GetComponent<Renderer>().sharedMaterial = _floorMaterial;
     }
 
     private static void ConfigureStudioAmbientLight()
@@ -323,36 +327,36 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void RebuildWardrobe(bool? doorsInitiallyOpen = null)
     {
-        var startOpen = doorsInitiallyOpen ?? doorsOpen;
-        if (wardrobeRoot != null)
+        var startOpen = doorsInitiallyOpen ?? _doorsOpen;
+        if (_wardrobeRoot != null)
         {
-            Destroy(wardrobeRoot.gameObject);
+            Destroy(_wardrobeRoot.gameObject);
         }
 
-        foreach (var material in generatedMaterials)
+        foreach (var material in _generatedMaterials)
         {
             Destroy(material);
         }
-        generatedMaterials.Clear();
-        doorMotions.Clear();
+        _generatedMaterials.Clear();
+        _doorMotions.Clear();
 
-        wardrobeRoot = new GameObject("Procedural wardrobe").transform;
+        _wardrobeRoot = new GameObject("Procedural wardrobe").transform;
         var bodyMaterial = CreateBodyMaterial();
         var frontMaterial = CreateStandardMaterial(new MaterialSpecification
         {
-            color = configuration.accentColor,
-            roughness = 0.5f,
+            Color = _configuration.AccentColor,
+            Roughness = 0.5f,
         });
-        var metalMaterial = CreateStandardMaterial(specification.materials.metal);
-        var mirrorMaterial = CreateStandardMaterial(specification.materials.mirror);
+        var metalMaterial = CreateStandardMaterial(_specification.Materials.Metal);
+        var mirrorMaterial = CreateStandardMaterial(_specification.Materials.Mirror);
 
-        var width = Centimeters(configuration.width);
-        var height = Centimeters(configuration.height);
-        var depth = Centimeters(configuration.depth);
-        var geometry = specification.geometry;
-        var thickness = Centimeters(geometry.panelThicknessCm);
-        var shelfThickness = Centimeters(geometry.shelfThicknessCm);
-        var doorThickness = Centimeters(geometry.doorThicknessCm);
+        var width = Centimeters(_configuration.Width);
+        var height = Centimeters(_configuration.Height);
+        var depth = Centimeters(_configuration.Depth);
+        var geometry = _specification.Geometry;
+        var thickness = Centimeters(geometry.PanelThicknessCm);
+        var shelfThickness = Centimeters(geometry.ShelfThicknessCm);
+        var doorThickness = Centimeters(geometry.DoorThicknessCm);
         var innerWidth = width - thickness * 2f;
         var bodyHeight = height - thickness;
         var shelfDepth = depth - thickness * 2f - 0.025f;
@@ -360,34 +364,34 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         var doorHeight = height - thickness * 2f;
         var variables = BuildVariables(width, height, depth, thickness, shelfThickness, innerWidth, bodyHeight, shelfDepth);
 
-        foreach (var part in specification.boxParts)
+        foreach (var part in _specification.BoxParts)
         {
-            if (!PartSupportsLayout(part, configuration.interiorLayout))
+            if (!PartSupportsLayout(part, _configuration.InteriorLayout))
             {
                 continue;
             }
 
             CreatePart(
-                wardrobeRoot,
-                part.label,
-                EvaluateVector(part.position, variables),
-                EvaluateVector(part.size, variables),
+                _wardrobeRoot,
+                part.Label,
+                EvaluateVector(part.Position, variables),
+                EvaluateVector(part.Size, variables),
                 bodyMaterial);
         }
 
-        if (configuration.interiorLayout != "shelves")
+        if (_configuration.InteriorLayout != "shelves")
         {
-            var railRatio = configuration.interiorLayout == "mixed"
-                ? geometry.mixedRailRatio
-                : geometry.hangingRailRatio;
-            CreateRail(new Vector3(0f, bodyHeight * railRatio, 0f), innerWidth * 0.88f, Centimeters(geometry.railRadiusCm), metalMaterial);
+            var railRatio = _configuration.InteriorLayout == "mixed"
+                ? geometry.MixedRailRatio
+                : geometry.HangingRailRatio;
+            CreateRail(new Vector3(0f, bodyHeight * railRatio, 0f), innerWidth * 0.88f, Centimeters(geometry.RailRadiusCm), metalMaterial);
         }
 
         BuildDrawers(bodyMaterial, frontMaterial, metalMaterial, bodyHeight, innerWidth, depth, thickness);
 
-        var leftMirror = configuration.mirror == "full" || configuration.mirror == "left";
-        var rightMirror = configuration.mirror == "full" || configuration.mirror == "right";
-        if (configuration.doorStyle == "hinged")
+        var leftMirror = _configuration.Mirror == "full" || _configuration.Mirror == "left";
+        var rightMirror = _configuration.Mirror == "full" || _configuration.Mirror == "right";
+        if (_configuration.DoorStyle == "hinged")
         {
             CreateHingedDoor("Left door", -1, new Vector3(-width / 2f + thickness, height / 2f, depth / 2f + doorThickness / 2f), doorWidth, doorHeight, doorThickness, leftMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
             CreateHingedDoor("Right door", 1, new Vector3(width / 2f - thickness, height / 2f, depth / 2f + doorThickness / 2f), doorWidth, doorHeight, doorThickness, rightMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
@@ -398,71 +402,71 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             CreateSlidingDoor("Right sliding door", 1, depth, doorWidth, doorHeight, doorThickness, rightMirror, startOpen, frontMaterial, mirrorMaterial, metalMaterial);
         }
 
-        orbitCamera?.SetTarget(new Vector3(0f, height * 0.5f, 0f));
+        _orbitCamera?.SetTarget(new Vector3(0f, height * 0.5f, 0f));
     }
 
     private System.Collections.IEnumerator LoadSavedConfigurations()
     {
-        apiStatus = "Loading saved designs…";
-        using (var request = UnityWebRequest.Get(configurationsApiUrl))
+        _apiStatus = "Loading saved designs…";
+        using (var request = UnityWebRequest.Get(_configurationsApiUrl))
         {
             request.timeout = 10;
             yield return request.SendWebRequest();
             if (request.result != UnityWebRequest.Result.Success)
             {
-                apiStatus = "Could not reach web API: " + request.error;
+                _apiStatus = $"<color=red><b>Could not reach web API: {request.error}</b></color>";
                 yield break;
             }
 
             var response = JsonUtility.FromJson<SavedConfigurationList>(request.downloadHandler.text);
-            savedConfigurations = response != null && response.configurations != null
-                ? response.configurations
+            _savedConfigurations = response != null && response.Configurations != null
+                ? response.Configurations
                 : Array.Empty<SavedConfiguration>();
-            apiStatus = savedConfigurations.Length == 0
+            _apiStatus = _savedConfigurations.Length == 0
                 ? "Web API connected · no saved designs yet"
-                : "Web API connected · " + savedConfigurations.Length + " saved design(s)";
+                : "Web API connected · " + _savedConfigurations.Length + " saved design(s)";
         }
     }
 
     private System.Collections.IEnumerator SaveConfiguration()
     {
-        if (string.IsNullOrWhiteSpace(configuration.name))
+        if (string.IsNullOrWhiteSpace(_configuration.Name))
         {
-            apiStatus = "Enter a name before saving";
+            _apiStatus = "Enter a name before saving";
             yield break;
         }
 
         var payload = new ConfigurationRequest
         {
-            version = specification.schemaVersion,
-            name = configuration.name.Trim(),
-            width = configuration.width,
-            height = configuration.height,
-            depth = configuration.depth,
-            finish = configuration.finish,
-            accentColor = configuration.accentColor,
-            doorStyle = configuration.doorStyle,
-            mirror = configuration.mirror,
-            interiorLayout = configuration.interiorLayout,
-            drawerCount = configuration.drawerCount,
-            drawerPosition = configuration.drawerPosition,
+            Version = _specification.SchemaVersion,
+            Name = _configuration.Name.Trim(),
+            Width = _configuration.Width,
+            Height = _configuration.Height,
+            Depth = _configuration.Depth,
+            Finish = _configuration.Finish,
+            AccentColor = _configuration.AccentColor,
+            DoorStyle = _configuration.DoorStyle,
+            Mirror = _configuration.Mirror,
+            InteriorLayout = _configuration.InteriorLayout,
+            DrawerCount = _configuration.DrawerCount,
+            DrawerPosition = _configuration.DrawerPosition,
         };
         var json = JsonUtility.ToJson(payload);
-        using (var request = new UnityWebRequest(configurationsApiUrl, UnityWebRequest.kHttpVerbPOST))
+        using (var request = new UnityWebRequest(_configurationsApiUrl, UnityWebRequest.kHttpVerbPOST))
         {
             request.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));
             request.downloadHandler = new DownloadHandlerBuffer();
             request.SetRequestHeader("Content-Type", "application/json");
             request.timeout = 10;
-            apiStatus = "Saving design…";
+            _apiStatus = "Saving design…";
             yield return request.SendWebRequest();
             if (request.result != UnityWebRequest.Result.Success)
             {
-                apiStatus = "Could not save design: " + request.error;
+                _apiStatus = "Could not save design: " + request.error;
                 yield break;
             }
 
-            apiStatus = "Design saved to web configurations";
+            _apiStatus = "Design saved to web configurations";
         }
 
         yield return LoadSavedConfigurations();
@@ -470,17 +474,17 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void ApplySavedConfiguration(SavedConfiguration saved)
     {
-        configuration.width = saved.width;
-        configuration.height = saved.height;
-        configuration.depth = saved.depth;
-        configuration.finish = saved.finish;
-        configuration.accentColor = saved.accentColor;
-        configuration.doorStyle = saved.doorStyle;
-        configuration.mirror = saved.mirror;
-        configuration.interiorLayout = saved.interiorLayout;
-        configuration.drawerCount = saved.drawerCount;
-        configuration.drawerPosition = saved.drawerPosition;
-        configuration.name = saved.name;
+        _configuration.Width = saved.Width;
+        _configuration.Height = saved.Height;
+        _configuration.Depth = saved.Depth;
+        _configuration.Finish = saved.Finish;
+        _configuration.AccentColor = saved.AccentColor;
+        _configuration.DoorStyle = saved.DoorStyle;
+        _configuration.Mirror = saved.Mirror;
+        _configuration.InteriorLayout = saved.InteriorLayout;
+        _configuration.DrawerCount = saved.DrawerCount;
+        _configuration.DrawerPosition = saved.DrawerPosition;
+        _configuration.Name = saved.Name;
         RebuildWardrobe();
     }
 
@@ -501,46 +505,46 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             { "bodyHeight", bodyHeight },
             { "shelfDepth", shelfDepth },
             { "shelfThickness", shelfThickness },
-            { "shelfLowY", bodyHeight * specification.geometry.shelfLowRatio },
-            { "shelfHighY", bodyHeight * specification.geometry.shelfHighRatio },
-            { "shelfMiddleY", bodyHeight * specification.geometry.shelfMiddleRatio },
+            { "shelfLowY", bodyHeight * _specification.Geometry.ShelfLowRatio },
+            { "shelfHighY", bodyHeight * _specification.Geometry.ShelfHighRatio },
+            { "shelfMiddleY", bodyHeight * _specification.Geometry.ShelfMiddleRatio },
         };
     }
 
     private void BuildDrawers(Material bodyMaterial, Material frontMaterial, Material metalMaterial, float bodyHeight, float innerWidth, float depth, float thickness)
     {
-        if (configuration.drawerCount == 0)
+        if (_configuration.DrawerCount == 0)
         {
             return;
         }
 
-        var drawer = specification.geometry.drawer;
-        var startRatio = configuration.drawerPosition == "middle"
-            ? drawer.middleRatio
-            : configuration.drawerPosition == "top"
-                ? drawer.topRatio
-                : drawer.bottomRatio;
-        var drawerHeight = Mathf.Min(Centimeters(drawer.maxHeightCm), bodyHeight * drawer.heightRatio);
-        var drawerDepth = Mathf.Max(Centimeters(drawer.minimumDepthCm), depth - thickness * 2f - 0.12f);
+        var drawer = _specification.Geometry.Drawer;
+        var startRatio = _configuration.DrawerPosition == "middle"
+            ? drawer.MiddleRatio
+            : _configuration.DrawerPosition == "top"
+                ? drawer.TopRatio
+                : drawer.BottomRatio;
+        var drawerHeight = Mathf.Min(Centimeters(drawer.MaxHeightCm), bodyHeight * drawer.HeightRatio);
+        var drawerDepth = Mathf.Max(Centimeters(drawer.MinimumDepthCm), depth - thickness * 2f - 0.12f);
         var drawerWidth = innerWidth * 0.94f;
-        var frontZ = depth / 2f - thickness - Centimeters(drawer.frontInsetCm);
+        var frontZ = depth / 2f - thickness - Centimeters(drawer.FrontInsetCm);
 
-        for (var index = 0; index < configuration.drawerCount; index++)
+        for (var index = 0; index < _configuration.DrawerCount; index++)
         {
             var y = Mathf.Min(bodyHeight * startRatio + drawerHeight * index, bodyHeight - drawerHeight * 1.2f);
             var drawerRoot = new GameObject("Drawer " + (index + 1)).transform;
-            drawerRoot.SetParent(wardrobeRoot, false);
+            drawerRoot.SetParent(_wardrobeRoot, false);
             drawerRoot.localPosition = new Vector3(0f, y, 0f);
             CreatePart(drawerRoot, "Drawer box", new Vector3(0f, drawerHeight / 2f, 0f), new Vector3(drawerWidth * 0.96f, drawerHeight, drawerDepth), bodyMaterial);
-            CreatePart(drawerRoot, "Drawer front", new Vector3(0f, drawerHeight / 2f, frontZ), new Vector3(drawerWidth, drawerHeight * 0.94f, Centimeters(drawer.frontThicknessCm)), frontMaterial);
-            CreateSphere(drawerRoot, "Drawer handle", new Vector3(0f, drawerHeight / 2f, frontZ + 0.018f), Centimeters(drawer.handleRadiusCm), metalMaterial);
+            CreatePart(drawerRoot, "Drawer front", new Vector3(0f, drawerHeight / 2f, frontZ), new Vector3(drawerWidth, drawerHeight * 0.94f, Centimeters(drawer.FrontThicknessCm)), frontMaterial);
+            CreateSphere(drawerRoot, "Drawer handle", new Vector3(0f, drawerHeight / 2f, frontZ + 0.018f), Centimeters(drawer.HandleRadiusCm), metalMaterial);
         }
     }
 
     private void CreateHingedDoor(string name, int direction, Vector3 hingePosition, float doorWidth, float doorHeight, float doorThickness, bool hasMirror, bool startOpen, Material frontMaterial, Material mirrorMaterial, Material metalMaterial)
     {
         var pivot = new GameObject(name + " hinge").transform;
-        pivot.SetParent(wardrobeRoot, false);
+        pivot.SetParent(_wardrobeRoot, false);
         pivot.localPosition = hingePosition;
         var localDoorX = direction < 0 ? doorWidth / 2f : -doorWidth / 2f;
         CreatePart(pivot, name, new Vector3(localDoorX, 0f, 0f), new Vector3(doorWidth, doorHeight, doorThickness), frontMaterial);
@@ -553,18 +557,18 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
         var handleX = direction < 0 ? doorWidth - 0.055f : -doorWidth + 0.055f;
         CreateSphere(pivot, name + " handle", new Vector3(handleX, 0f, doorThickness / 2f + 0.025f), 0.018f, metalMaterial);
-        var openAngle = specification.geometry.doors.hingedOpenDegrees * direction;
-        doorMotions.Add(DoorMotion.ForRotation(pivot, Quaternion.Euler(0f, openAngle, 0f), specification.geometry.doors.openDamping, startOpen));
+        var openAngle = _specification.Geometry.Doors.HingedOpenDegrees * direction;
+        _doorMotions.Add(DoorMotion.ForRotation(pivot, Quaternion.Euler(0f, openAngle, 0f), _specification.Geometry.Doors.OpenDamping, startOpen));
     }
 
     private void CreateSlidingDoor(string name, int direction, float depth, float doorWidth, float doorHeight, float doorThickness, bool hasMirror, bool startOpen, Material frontMaterial, Material mirrorMaterial, Material metalMaterial)
     {
-        var closedX = direction * doorWidth * specification.geometry.doors.slidingClosedRatio;
-        var openedX = direction * doorWidth * specification.geometry.doors.slidingOpenRatio;
+        var closedX = direction * doorWidth * _specification.Geometry.Doors.SlidingClosedRatio;
+        var openedX = direction * doorWidth * _specification.Geometry.Doors.SlidingOpenRatio;
         var zOffset = direction < 0 ? 0f : 0.035f;
         var door = new GameObject(name).transform;
-        door.SetParent(wardrobeRoot, false);
-        door.localPosition = new Vector3(closedX, doorHeight / 2f + Centimeters(specification.geometry.panelThicknessCm), depth / 2f + doorThickness / 2f + zOffset);
+        door.SetParent(_wardrobeRoot, false);
+        door.localPosition = new Vector3(closedX, doorHeight / 2f + Centimeters(_specification.Geometry.PanelThicknessCm), depth / 2f + doorThickness / 2f + zOffset);
         CreatePart(door, name + " panel", Vector3.zero, new Vector3(doorWidth * 1.08f, doorHeight, doorThickness), frontMaterial);
         if (hasMirror)
         {
@@ -572,14 +576,14 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
 
         CreatePart(door, name + " handle", new Vector3(-direction * doorWidth * 0.43f, 0f, doorThickness / 2f + 0.025f), new Vector3(0.014f, 0.09f, 0.018f), metalMaterial);
-        doorMotions.Add(DoorMotion.ForPosition(door, new Vector3(openedX, door.localPosition.y, door.localPosition.z), specification.geometry.doors.openDamping, startOpen));
+        _doorMotions.Add(DoorMotion.ForPosition(door, new Vector3(openedX, door.localPosition.y, door.localPosition.z), _specification.Geometry.Doors.OpenDamping, startOpen));
     }
 
     private void CreateRail(Vector3 position, float length, float radius, Material material)
     {
         var rail = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
         rail.name = "Hanging rail";
-        rail.transform.SetParent(wardrobeRoot, false);
+        rail.transform.SetParent(_wardrobeRoot, false);
         rail.transform.localPosition = position;
         rail.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
         rail.transform.localScale = new Vector3(radius * 2f, length / 2f, radius * 2f);
@@ -609,13 +613,13 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private Material CreateBodyMaterial()
     {
-        var finish = FindFinish(configuration.finish);
-        if (finish.kind == "paint")
+        var finish = FindFinish(_configuration.Finish);
+        if (finish.Kind == "paint")
         {
             return CreateStandardMaterial(new MaterialSpecification
             {
-                color = finish.baseColor,
-                roughness = finish.roughness,
+                Color = finish.BaseColor,
+                Roughness = finish.Roughness,
             });
         }
 
@@ -627,12 +631,12 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
         var material = new Material(shader)
         {
-            name = finish.label + " procedural material",
+            name = finish.Label + " procedural material",
         };
-        material.SetColor("_LightWood", ParseColor(finish.lightWood));
-        material.SetColor("_DarkWood", ParseColor(finish.darkWood));
-        material.SetFloat("_GrainScale", finish.grainScale);
-        generatedMaterials.Add(material);
+        material.SetColor("_LightWood", ParseColor(finish.LightWood));
+        material.SetColor("_DarkWood", ParseColor(finish.DarkWood));
+        material.SetFloat("_GrainScale", finish.GrainScale);
+        _generatedMaterials.Add(material);
         return material;
     }
 
@@ -640,35 +644,35 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
     {
         var material = new Material(Shader.Find("Standard"))
         {
-            color = ParseColor(source.color),
+            color = ParseColor(source.Color),
         };
-        material.SetFloat("_Metallic", source.metalness);
-        material.SetFloat("_Glossiness", 1f - source.roughness);
-        generatedMaterials.Add(material);
+        material.SetFloat("_Metallic", source.Metalness);
+        material.SetFloat("_Glossiness", 1f - source.Roughness);
+        _generatedMaterials.Add(material);
         return material;
     }
 
     private FinishSpecification FindFinish(string id)
     {
-        foreach (var finish in specification.finishes)
+        foreach (var finish in _specification.Finishes)
         {
-            if (finish.id == id)
+            if (finish.Id == id)
             {
                 return finish;
             }
         }
 
-        return specification.finishes[0];
+        return _specification.Finishes[0];
     }
 
     private static bool PartSupportsLayout(BoxPartSpecification part, string layout)
     {
-        if (part.layouts == null || part.layouts.Length == 0)
+        if (part.Layouts == null || part.Layouts.Length == 0)
         {
             return true;
         }
 
-        foreach (var supportedLayout in part.layouts)
+        foreach (var supportedLayout in part.Layouts)
         {
             if (supportedLayout == layout)
             {
@@ -723,14 +727,14 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
     private float DrawDimension(string label, float value, DimensionSpecification limit)
     {
         GUILayout.Label(label + ": " + value.ToString("0", CultureInfo.InvariantCulture) + " cm");
-        var raw = GUILayout.HorizontalSlider(value, limit.min, limit.max);
-        var stepped = Mathf.Round(raw / limit.step) * limit.step;
-        return Mathf.Clamp(stepped, limit.min, limit.max);
+        var raw = GUILayout.HorizontalSlider(value, limit.Min, limit.Max);
+        var stepped = Mathf.Round(raw / limit.Step) * limit.Step;
+        return Mathf.Clamp(stepped, limit.Min, limit.Max);
     }
 
     private void DrawMirrorButton(string value, string label)
     {
-        if (GUILayout.Toggle(configuration.mirror == value, label, GUI.skin.button))
+        if (GUILayout.Toggle(_configuration.Mirror == value, label, GUI.skin.button))
         {
             SetMirror(value);
         }
@@ -738,56 +742,56 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private void SetFinish(string value)
     {
-        if (configuration.finish == value)
+        if (_configuration.Finish == value)
         {
             return;
         }
 
-        configuration.finish = value;
+        _configuration.Finish = value;
         RebuildWardrobe();
     }
 
     private void SetDoorStyle(string value)
     {
-        if (configuration.doorStyle == value)
+        if (_configuration.DoorStyle == value)
         {
             return;
         }
 
-        configuration.doorStyle = value;
+        _configuration.DoorStyle = value;
         RebuildWardrobe();
     }
 
     private void SetInteriorLayout(string value)
     {
-        if (configuration.interiorLayout == value)
+        if (_configuration.InteriorLayout == value)
         {
             return;
         }
 
-        configuration.interiorLayout = value;
+        _configuration.InteriorLayout = value;
         RebuildWardrobe();
     }
 
     private void SetDrawerPosition(string value)
     {
-        if (configuration.drawerPosition == value)
+        if (_configuration.DrawerPosition == value)
         {
             return;
         }
 
-        configuration.drawerPosition = value;
+        _configuration.DrawerPosition = value;
         RebuildWardrobe();
     }
 
     private void SetMirror(string value)
     {
-        if (configuration.mirror == value)
+        if (_configuration.Mirror == value)
         {
             return;
         }
 
-        configuration.mirror = value;
+        _configuration.Mirror = value;
         RebuildWardrobe();
     }
 
@@ -804,21 +808,21 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private sealed class DoorMotion
     {
-        private readonly Transform target;
-        private readonly bool animateRotation;
-        private readonly Quaternion closedRotation;
-        private readonly Quaternion openRotation;
-        private readonly Vector3 closedPosition;
-        private readonly Vector3 openPosition;
-        private readonly float damping;
+        private readonly Transform _target;
+        private readonly bool _animateRotation;
+        private readonly Quaternion _closedRotation;
+        private readonly Quaternion _openRotation;
+        private readonly Vector3 _closedPosition;
+        private readonly Vector3 _openPosition;
+        private readonly float _damping;
 
         private DoorMotion(Transform target, Quaternion openRotation, float damping, bool startOpen)
         {
-            this.target = target;
-            animateRotation = true;
-            closedRotation = target.localRotation;
-            this.openRotation = openRotation;
-            this.damping = damping;
+            this._target = target;
+            _animateRotation = true;
+            _closedRotation = target.localRotation;
+            this._openRotation = openRotation;
+            this._damping = damping;
             if (startOpen)
             {
                 target.localRotation = openRotation;
@@ -827,11 +831,11 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
         private DoorMotion(Transform target, Vector3 openPosition, float damping, bool startOpen)
         {
-            this.target = target;
-            animateRotation = false;
-            closedPosition = target.localPosition;
-            this.openPosition = openPosition;
-            this.damping = damping;
+            this._target = target;
+            _animateRotation = false;
+            _closedPosition = target.localPosition;
+            this._openPosition = openPosition;
+            this._damping = damping;
             if (startOpen)
             {
                 target.localPosition = openPosition;
@@ -850,208 +854,500 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
         public void Tick(bool open, float deltaTime)
         {
-            var blend = 1f - Mathf.Exp(-damping * deltaTime);
-            if (animateRotation)
+            var blend = 1f - Mathf.Exp(-_damping * deltaTime);
+            if (_animateRotation)
             {
-                target.localRotation = Quaternion.Slerp(target.localRotation, open ? openRotation : closedRotation, blend);
+                _target.localRotation = Quaternion.Slerp(_target.localRotation, open ? _openRotation : _closedRotation, blend);
             }
             else
             {
-                target.localPosition = Vector3.Lerp(target.localPosition, open ? openPosition : closedPosition, blend);
+                _target.localPosition = Vector3.Lerp(_target.localPosition, open ? _openPosition : _closedPosition, blend);
             }
         }
     }
 
+    // JsonUtility uses field names as JSON keys; keep DTO fields aligned with the shared JSON contract.
     [Serializable]
     private sealed class WardrobeSpecification
     {
-        public int schemaVersion;
-        public string unit;
-        public DimensionSet dimensions;
-        public Defaults defaults;
-        public FinishSpecification[] finishes;
-        public MaterialSet materials;
-        public GeometrySpecification geometry;
-        public BoxPartSpecification[] boxParts;
+        [SerializeField]
+        private int schemaVersion;
+
+        [SerializeField]
+        private string unit;
+
+        [SerializeField]
+        private DimensionSet dimensions;
+
+        [SerializeField]
+        private Defaults defaults;
+
+        [SerializeField]
+        private FinishSpecification[] finishes;
+
+        [SerializeField]
+        private MaterialSet materials;
+
+        [SerializeField]
+        private GeometrySpecification geometry;
+
+        [SerializeField]
+        private BoxPartSpecification[] boxParts;
+
+        public int SchemaVersion { get => schemaVersion; set => schemaVersion = value; }
+        public string Unit { get => unit; set => unit = value; }
+        public DimensionSet Dimensions { get => dimensions; set => dimensions = value; }
+        public Defaults Defaults { get => defaults; set => defaults = value; }
+        public FinishSpecification[] Finishes { get => finishes; set => finishes = value; }
+        public MaterialSet Materials { get => materials; set => materials = value; }
+        public GeometrySpecification Geometry { get => geometry; set => geometry = value; }
+        public BoxPartSpecification[] BoxParts { get => boxParts; set => boxParts = value; }
     }
 
     [Serializable]
     private sealed class DimensionSet
     {
-        public DimensionSpecification width;
-        public DimensionSpecification height;
-        public DimensionSpecification depth;
+        [SerializeField]
+        private DimensionSpecification width;
+
+        [SerializeField]
+        private DimensionSpecification height;
+
+        [SerializeField]
+        private DimensionSpecification depth;
+
+        public DimensionSpecification Width { get => width; set => width = value; }
+        public DimensionSpecification Height { get => height; set => height = value; }
+        public DimensionSpecification Depth { get => depth; set => depth = value; }
     }
 
     [Serializable]
     private sealed class DimensionSpecification
     {
-        public float min;
-        public float max;
-        public float step;
+        [SerializeField]
+        private float min;
+
+        [SerializeField]
+        private float max;
+
+        [SerializeField]
+        private float step;
+
+        public float Min { get => min; set => min = value; }
+        public float Max { get => max; set => max = value; }
+        public float Step { get => step; set => step = value; }
     }
 
     [Serializable]
     private sealed class Defaults
     {
-        public string name;
-        public float width;
-        public float height;
-        public float depth;
-        public string finish;
-        public string accentColor;
-        public string doorStyle;
-        public string mirror;
-        public string interiorLayout;
-        public int drawerCount;
-        public string drawerPosition;
+        [SerializeField]
+        private string name;
+
+        [SerializeField]
+        private float width;
+
+        [SerializeField]
+        private float height;
+
+        [SerializeField]
+        private float depth;
+
+        [SerializeField]
+        private string finish;
+
+        [SerializeField]
+        private string accentColor;
+
+        [SerializeField]
+        private string doorStyle;
+
+        [SerializeField]
+        private string mirror;
+
+        [SerializeField]
+        private string interiorLayout;
+
+        [SerializeField]
+        private int drawerCount;
+
+        [SerializeField]
+        private string drawerPosition;
+
+        public string Name { get => name; set => name = value; }
+        public float Width { get => width; set => width = value; }
+        public float Height { get => height; set => height = value; }
+        public float Depth { get => depth; set => depth = value; }
+        public string Finish { get => finish; set => finish = value; }
+        public string AccentColor { get => accentColor; set => accentColor = value; }
+        public string DoorStyle { get => doorStyle; set => doorStyle = value; }
+        public string Mirror { get => mirror; set => mirror = value; }
+        public string InteriorLayout { get => interiorLayout; set => interiorLayout = value; }
+        public int DrawerCount { get => drawerCount; set => drawerCount = value; }
+        public string DrawerPosition { get => drawerPosition; set => drawerPosition = value; }
     }
 
     [Serializable]
     private sealed class FinishSpecification
     {
-        public string id;
-        public string label;
-        public string kind;
-        public string lightWood;
-        public string darkWood;
-        public float grainScale;
-        public string baseColor;
-        public float roughness;
+        [SerializeField]
+        private string id;
+
+        [SerializeField]
+        private string label;
+
+        [SerializeField]
+        private string kind;
+
+        [SerializeField]
+        private string lightWood;
+
+        [SerializeField]
+        private string darkWood;
+
+        [SerializeField]
+        private float grainScale;
+
+        [SerializeField]
+        private string baseColor;
+
+        [SerializeField]
+        private float roughness;
+
+        public string Id { get => id; set => id = value; }
+        public string Label { get => label; set => label = value; }
+        public string Kind { get => kind; set => kind = value; }
+        public string LightWood { get => lightWood; set => lightWood = value; }
+        public string DarkWood { get => darkWood; set => darkWood = value; }
+        public float GrainScale { get => grainScale; set => grainScale = value; }
+        public string BaseColor { get => baseColor; set => baseColor = value; }
+        public float Roughness { get => roughness; set => roughness = value; }
     }
 
     [Serializable]
     private sealed class MaterialSet
     {
-        public MaterialSpecification metal;
-        public MaterialSpecification mirror;
-        public MaterialSpecification floor;
+        [SerializeField]
+        private MaterialSpecification metal;
+
+        [SerializeField]
+        private MaterialSpecification mirror;
+
+        [SerializeField]
+        private MaterialSpecification floor;
+
+        public MaterialSpecification Metal { get => metal; set => metal = value; }
+        public MaterialSpecification Mirror { get => mirror; set => mirror = value; }
+        public MaterialSpecification Floor { get => floor; set => floor = value; }
     }
 
     [Serializable]
     private sealed class MaterialSpecification
     {
-        public string color;
-        public float metalness;
-        public float roughness;
+        [SerializeField]
+        private string color;
+
+        [SerializeField]
+        private float metalness;
+
+        [SerializeField]
+        private float roughness;
+
+        public string Color { get => color; set => color = value; }
+        public float Metalness { get => metalness; set => metalness = value; }
+        public float Roughness { get => roughness; set => roughness = value; }
     }
 
     [Serializable]
     private sealed class GeometrySpecification
     {
-        public float panelThicknessCm;
-        public float shelfThicknessCm;
-        public float doorThicknessCm;
-        public float shelfLowRatio;
-        public float shelfHighRatio;
-        public float shelfMiddleRatio;
-        public float mixedRailRatio;
-        public float hangingRailRatio;
-        public float railRadiusCm;
-        public DrawerSpecification drawer;
-        public DoorSpecification doors;
+        [SerializeField]
+        private float panelThicknessCm;
+
+        [SerializeField]
+        private float shelfThicknessCm;
+
+        [SerializeField]
+        private float doorThicknessCm;
+
+        [SerializeField]
+        private float shelfLowRatio;
+
+        [SerializeField]
+        private float shelfHighRatio;
+
+        [SerializeField]
+        private float shelfMiddleRatio;
+
+        [SerializeField]
+        private float mixedRailRatio;
+
+        [SerializeField]
+        private float hangingRailRatio;
+
+        [SerializeField]
+        private float railRadiusCm;
+
+        [SerializeField]
+        private DrawerSpecification drawer;
+
+        [SerializeField]
+        private DoorSpecification doors;
+
+        public float PanelThicknessCm { get => panelThicknessCm; set => panelThicknessCm = value; }
+        public float ShelfThicknessCm { get => shelfThicknessCm; set => shelfThicknessCm = value; }
+        public float DoorThicknessCm { get => doorThicknessCm; set => doorThicknessCm = value; }
+        public float ShelfLowRatio { get => shelfLowRatio; set => shelfLowRatio = value; }
+        public float ShelfHighRatio { get => shelfHighRatio; set => shelfHighRatio = value; }
+        public float ShelfMiddleRatio { get => shelfMiddleRatio; set => shelfMiddleRatio = value; }
+        public float MixedRailRatio { get => mixedRailRatio; set => mixedRailRatio = value; }
+        public float HangingRailRatio { get => hangingRailRatio; set => hangingRailRatio = value; }
+        public float RailRadiusCm { get => railRadiusCm; set => railRadiusCm = value; }
+        public DrawerSpecification Drawer { get => drawer; set => drawer = value; }
+        public DoorSpecification Doors { get => doors; set => doors = value; }
     }
 
     [Serializable]
     private sealed class DrawerSpecification
     {
-        public float bottomRatio;
-        public float middleRatio;
-        public float topRatio;
-        public float heightRatio;
-        public float maxHeightCm;
-        public float minimumDepthCm;
-        public float frontInsetCm;
-        public float frontThicknessCm;
-        public float handleRadiusCm;
+        [SerializeField]
+        private float bottomRatio;
+
+        [SerializeField]
+        private float middleRatio;
+
+        [SerializeField]
+        private float topRatio;
+
+        [SerializeField]
+        private float heightRatio;
+
+        [SerializeField]
+        private float maxHeightCm;
+
+        [SerializeField]
+        private float minimumDepthCm;
+
+        [SerializeField]
+        private float frontInsetCm;
+
+        [SerializeField]
+        private float frontThicknessCm;
+
+        [SerializeField]
+        private float handleRadiusCm;
+
+        public float BottomRatio { get => bottomRatio; set => bottomRatio = value; }
+        public float MiddleRatio { get => middleRatio; set => middleRatio = value; }
+        public float TopRatio { get => topRatio; set => topRatio = value; }
+        public float HeightRatio { get => heightRatio; set => heightRatio = value; }
+        public float MaxHeightCm { get => maxHeightCm; set => maxHeightCm = value; }
+        public float MinimumDepthCm { get => minimumDepthCm; set => minimumDepthCm = value; }
+        public float FrontInsetCm { get => frontInsetCm; set => frontInsetCm = value; }
+        public float FrontThicknessCm { get => frontThicknessCm; set => frontThicknessCm = value; }
+        public float HandleRadiusCm { get => handleRadiusCm; set => handleRadiusCm = value; }
     }
 
     [Serializable]
     private sealed class DoorSpecification
     {
-        public float hingedOpenDegrees;
-        public float slidingClosedRatio;
-        public float slidingOpenRatio;
-        public float openDamping;
+        [SerializeField]
+        private float hingedOpenDegrees;
+
+        [SerializeField]
+        private float slidingClosedRatio;
+
+        [SerializeField]
+        private float slidingOpenRatio;
+
+        [SerializeField]
+        private float openDamping;
+
+        public float HingedOpenDegrees { get => hingedOpenDegrees; set => hingedOpenDegrees = value; }
+        public float SlidingClosedRatio { get => slidingClosedRatio; set => slidingClosedRatio = value; }
+        public float SlidingOpenRatio { get => slidingOpenRatio; set => slidingOpenRatio = value; }
+        public float OpenDamping { get => openDamping; set => openDamping = value; }
     }
 
     [Serializable]
     private sealed class BoxPartSpecification
     {
-        public string id;
-        public string label;
-        public string material;
-        public string[] layouts;
-        public string[] position;
-        public string[] size;
+        [SerializeField]
+        private string id;
+
+        [SerializeField]
+        private string label;
+
+        [SerializeField]
+        private string material;
+
+        [SerializeField]
+        private string[] layouts;
+
+        [SerializeField]
+        private string[] position;
+
+        [SerializeField]
+        private string[] size;
+
+        public string Id { get => id; set => id = value; }
+        public string Label { get => label; set => label = value; }
+        public string Material { get => material; set => material = value; }
+        public string[] Layouts { get => layouts; set => layouts = value; }
+        public string[] Position { get => position; set => position = value; }
+        public string[] Size { get => size; set => size = value; }
     }
 
     private sealed class WardrobeConfiguration
     {
-        public string name;
-        public float width;
-        public float height;
-        public float depth;
-        public string finish;
-        public string accentColor;
-        public string doorStyle;
-        public string mirror;
-        public string interiorLayout;
-        public int drawerCount;
-        public string drawerPosition;
+        private string _name;
+        private float _width;
+        private float _height;
+        private float _depth;
+        private string _finish;
+        private string _accentColor;
+        private string _doorStyle;
+        private string _mirror;
+        private string _interiorLayout;
+        private int _drawerCount;
+        private string _drawerPosition;
 
         public WardrobeConfiguration(Defaults defaults)
         {
-            name = defaults.name;
-            width = defaults.width;
-            height = defaults.height;
-            depth = defaults.depth;
-            finish = defaults.finish;
-            accentColor = defaults.accentColor;
-            doorStyle = defaults.doorStyle;
-            mirror = defaults.mirror;
-            interiorLayout = defaults.interiorLayout;
-            drawerCount = defaults.drawerCount;
-            drawerPosition = defaults.drawerPosition;
+            _name = defaults.Name;
+            _width = defaults.Width;
+            _height = defaults.Height;
+            _depth = defaults.Depth;
+            _finish = defaults.Finish;
+            _accentColor = defaults.AccentColor;
+            _doorStyle = defaults.DoorStyle;
+            _mirror = defaults.Mirror;
+            _interiorLayout = defaults.InteriorLayout;
+            _drawerCount = defaults.DrawerCount;
+            _drawerPosition = defaults.DrawerPosition;
         }
+
+        public string Name { get => _name; set => _name = value; }
+        public float Width { get => _width; set => _width = value; }
+        public float Height { get => _height; set => _height = value; }
+        public float Depth { get => _depth; set => _depth = value; }
+        public string Finish { get => _finish; set => _finish = value; }
+        public string AccentColor { get => _accentColor; set => _accentColor = value; }
+        public string DoorStyle { get => _doorStyle; set => _doorStyle = value; }
+        public string Mirror { get => _mirror; set => _mirror = value; }
+        public string InteriorLayout { get => _interiorLayout; set => _interiorLayout = value; }
+        public int DrawerCount { get => _drawerCount; set => _drawerCount = value; }
+        public string DrawerPosition { get => _drawerPosition; set => _drawerPosition = value; }
     }
 
     [Serializable]
     private sealed class SavedConfigurationList
     {
-        public SavedConfiguration[] configurations;
+        [SerializeField]
+        private SavedConfiguration[] configurations;
+
+        public SavedConfiguration[] Configurations { get => configurations; set => configurations = value; }
     }
 
     [Serializable]
     private sealed class SavedConfiguration
     {
-        public string name;
-        public float width;
-        public float height;
-        public float depth;
-        public string finish;
-        public string accentColor;
-        public string doorStyle;
-        public string mirror;
-        public string interiorLayout;
-        public int drawerCount;
-        public string drawerPosition;
+        [SerializeField]
+        private string name;
+
+        [SerializeField]
+        private float width;
+
+        [SerializeField]
+        private float height;
+
+        [SerializeField]
+        private float depth;
+
+        [SerializeField]
+        private string finish;
+
+        [SerializeField]
+        private string accentColor;
+
+        [SerializeField]
+        private string doorStyle;
+
+        [SerializeField]
+        private string mirror;
+
+        [SerializeField]
+        private string interiorLayout;
+
+        [SerializeField]
+        private int drawerCount;
+
+        [SerializeField]
+        private string drawerPosition;
+
+        public string Name { get => name; set => name = value; }
+        public float Width { get => width; set => width = value; }
+        public float Height { get => height; set => height = value; }
+        public float Depth { get => depth; set => depth = value; }
+        public string Finish { get => finish; set => finish = value; }
+        public string AccentColor { get => accentColor; set => accentColor = value; }
+        public string DoorStyle { get => doorStyle; set => doorStyle = value; }
+        public string Mirror { get => mirror; set => mirror = value; }
+        public string InteriorLayout { get => interiorLayout; set => interiorLayout = value; }
+        public int DrawerCount { get => drawerCount; set => drawerCount = value; }
+        public string DrawerPosition { get => drawerPosition; set => drawerPosition = value; }
     }
 
     [Serializable]
     private sealed class ConfigurationRequest
     {
-        public int version;
-        public string name;
-        public float width;
-        public float height;
-        public float depth;
-        public string finish;
-        public string accentColor;
-        public string doorStyle;
-        public string mirror;
-        public string interiorLayout;
-        public int drawerCount;
-        public string drawerPosition;
+        [SerializeField]
+        private int version;
+
+        [SerializeField]
+        private string name;
+
+        [SerializeField]
+        private float width;
+
+        [SerializeField]
+        private float height;
+
+        [SerializeField]
+        private float depth;
+
+        [SerializeField]
+        private string finish;
+
+        [SerializeField]
+        private string accentColor;
+
+        [SerializeField]
+        private string doorStyle;
+
+        [SerializeField]
+        private string mirror;
+
+        [SerializeField]
+        private string interiorLayout;
+
+        [SerializeField]
+        private int drawerCount;
+
+        [SerializeField]
+        private string drawerPosition;
+
+        public int Version { get => version; set => version = value; }
+        public string Name { get => name; set => name = value; }
+        public float Width { get => width; set => width = value; }
+        public float Height { get => height; set => height = value; }
+        public float Depth { get => depth; set => depth = value; }
+        public string Finish { get => finish; set => finish = value; }
+        public string AccentColor { get => accentColor; set => accentColor = value; }
+        public string DoorStyle { get => doorStyle; set => doorStyle = value; }
+        public string Mirror { get => mirror; set => mirror = value; }
+        public string InteriorLayout { get => interiorLayout; set => interiorLayout = value; }
+        public int DrawerCount { get => drawerCount; set => drawerCount = value; }
+        public string DrawerPosition { get => drawerPosition; set => drawerPosition = value; }
     }
 }

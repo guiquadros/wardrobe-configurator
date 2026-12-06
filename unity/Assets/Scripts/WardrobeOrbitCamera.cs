@@ -8,22 +8,22 @@ public sealed class WardrobeOrbitCamera : MonoBehaviour
     private const float DefaultYaw = 216f;
     private const float DefaultPitch = 12f;
 
-    private Vector3 target;
-    private float distance = DefaultDistance;
-    private float yaw = DefaultYaw;
-    private float pitch = DefaultPitch;
+    private Vector3 _target;
+    private float _distance = DefaultDistance;
+    private float _yaw = DefaultYaw;
+    private float _pitch = DefaultPitch;
 
     public void SetTarget(Vector3 value)
     {
-        target = value;
+        _target = value;
         ApplyTransform();
     }
 
     public void ResetView()
     {
-        distance = DefaultDistance;
-        yaw = DefaultYaw;
-        pitch = DefaultPitch;
+        _distance = DefaultDistance;
+        _yaw = DefaultYaw;
+        _pitch = DefaultPitch;
         ApplyTransform();
     }
 
@@ -31,14 +31,14 @@ public sealed class WardrobeOrbitCamera : MonoBehaviour
     {
         if (Input.GetMouseButton(1))
         {
-            yaw += Input.GetAxis("Mouse X") * 5f;
-            pitch = Mathf.Clamp(pitch - Input.GetAxis("Mouse Y") * 4f, -8f, 75f);
+            _yaw += Input.GetAxis("Mouse X") * 5f;
+            _pitch = Mathf.Clamp(_pitch - Input.GetAxis("Mouse Y") * 4f, -8f, 75f);
         }
 
         var scroll = Input.GetAxis("Mouse ScrollWheel");
         if (Mathf.Abs(scroll) > 0.001f)
         {
-            distance = Mathf.Clamp(distance - scroll * 1.25f, 2.2f, 8f);
+            _distance = Mathf.Clamp(_distance - scroll * 1.25f, 2.2f, 8f);
         }
 
         ApplyTransform();
@@ -46,8 +46,8 @@ public sealed class WardrobeOrbitCamera : MonoBehaviour
 
     private void ApplyTransform()
     {
-        var rotation = Quaternion.Euler(pitch, yaw, 0f);
-        transform.position = target + rotation * new Vector3(0f, 0f, -distance);
-        transform.LookAt(target);
+        var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
+        transform.position = _target + rotation * new Vector3(0f, 0f, -_distance);
+        transform.LookAt(_target);
     }
 }
