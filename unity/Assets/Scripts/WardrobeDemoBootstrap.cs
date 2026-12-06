@@ -3,10 +3,12 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.Networking;
 
 public sealed class WardrobeDemoBootstrap : MonoBehaviour
 {
     [SerializeField] private bool showRuntimeControls = true;
+    [SerializeField] private string configurationsApiUrl = "http://localhost:3000/api/configurations";
 
     private readonly List<DoorMotion> doorMotions = new List<DoorMotion>();
     private readonly List<Material> generatedMaterials = new List<Material>();
@@ -17,6 +19,9 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
     private WardrobeOrbitCamera orbitCamera;
     private Material floorMaterial;
     private bool doorsOpen;
+    private SavedConfiguration[] savedConfigurations = Array.Empty<SavedConfiguration>();
+    private string apiStatus = "Saved web designs: not loaded";
+    private Vector2 savedDesignScroll;
 
     private void Start()
     {
@@ -30,6 +35,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         configuration = new WardrobeConfiguration(specification.defaults);
         BuildEnvironment();
         RebuildWardrobe();
+        StartCoroutine(LoadSavedConfigurations());
     }
 
     private void Update()
@@ -57,7 +63,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             return;
         }
 
-        GUILayout.BeginArea(new Rect(20f, 20f, 310f, 580f), "Wardrobe configurator", GUI.skin.window);
+        GUILayout.BeginArea(new Rect(20f, 20f, 340f, 720f), "Wardrobe configurator", GUI.skin.window);
         GUILayout.Label("Shared recipe v" + specification.schemaVersion + " · " + specification.unit);
         GUILayout.Space(6f);
 
@@ -125,8 +131,36 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         if (newDrawerCount != configuration.drawerCount)
         {
             configuration.drawerCount = newDrawerCount;
+            // Inspecting drawers always leaves the interior visible. This only
+            // changes closed -> open; an already-open preview stays open.
+            doorsOpen = true;
             RebuildWardrobe();
         }
+
+        GUILayout.Space(8f);
+        GUILayout.Label("Shared web configurations");
+        if (GUILayout.Button("Load saved designs from web"))
+        {
+            StartCoroutine(LoadSavedConfigurations());
+        }
+        GUILayout.Label(apiStatus);
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("Design name", GUILayout.Width(82f));
+        configuration.name = GUILayout.TextField(configuration.name, 48);
+        GUILayout.EndHorizontal();
+        if (GUILayout.Button("Save current design to web"))
+        {
+            StartCoroutine(SaveConfiguration());
+        }
+        savedDesignScroll = GUILayout.BeginScrollView(savedDesignScroll, GUILayout.Height(76f));
+        foreach (var saved in savedConfigurations)
+        {
+            if (GUILayout.Button(saved.name + " · " + saved.width + " × " + saved.height + " × " + saved.depth + " cm · " + saved.drawerCount + " drawers"))
+            {
+                ApplySavedConfiguration(saved);
+            }
+        }
+        GUILayout.EndScrollView();
 
         GUILayout.BeginHorizontal();
         if (GUILayout.Toggle(configuration.drawerPosition == "bottom", "Bottom", "Button"))
@@ -255,7 +289,6 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
         generatedMaterials.Clear();
         doorMotions.Clear();
-        doorsOpen = false;
 
         wardrobeRoot = new GameObject("Procedural wardrobe").transform;
         var bodyMaterial = CreateBodyMaterial();
@@ -320,6 +353,89 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
         }
 
         orbitCamera?.SetTarget(new Vector3(0f, height * 0.5f, 0f));
+    }
+
+    private System.Collections.IEnumerator LoadSavedConfigurations()
+    {
+        apiStatus = "Loading saved designs…";
+        using (var request = UnityWebRequest.Get(configurationsApiUrl))
+        {
+            request.timeout = 10;
+            yield return request.SendWebRequest();
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                apiStatus = "Could not reach web API: " + request.error;
+                yield break;
+            }
+
+            var response = JsonUtility.FromJson<SavedConfigurationList>(request.downloadHandler.text);
+            savedConfigurations = response != null && response.configurations != null
+                ? response.configurations
+                : Array.Empty<SavedConfiguration>();
+            apiStatus = savedConfigurations.Length == 0
+                ? "Web API connected · no saved designs yet"
+                : "Web API connected · " + savedConfigurations.Length + " saved design(s)";
+        }
+    }
+
+    private System.Collections.IEnumerator SaveConfiguration()
+    {
+        if (string.IsNullOrWhiteSpace(configuration.name))
+        {
+            apiStatus = "Enter a name before saving";
+            yield break;
+        }
+
+        var payload = new ConfigurationRequest
+        {
+            version = specification.schemaVersion,
+            name = configuration.name.Trim(),
+            width = configuration.width,
+            height = configuration.height,
+            depth = configuration.depth,
+            finish = configuration.finish,
+            accentColor = configuration.accentColor,
+            doorStyle = configuration.doorStyle,
+            mirror = configuration.mirror,
+            interiorLayout = configuration.interiorLayout,
+            drawerCount = configuration.drawerCount,
+            drawerPosition = configuration.drawerPosition,
+        };
+        var json = JsonUtility.ToJson(payload);
+        using (var request = new UnityWebRequest(configurationsApiUrl, UnityWebRequest.kHttpVerbPOST))
+        {
+            request.uploadHandler = new UploadHandlerRaw(System.Text.Encoding.UTF8.GetBytes(json));
+            request.downloadHandler = new DownloadHandlerBuffer();
+            request.SetRequestHeader("Content-Type", "application/json");
+            request.timeout = 10;
+            apiStatus = "Saving design…";
+            yield return request.SendWebRequest();
+            if (request.result != UnityWebRequest.Result.Success)
+            {
+                apiStatus = "Could not save design: " + request.error;
+                yield break;
+            }
+
+            apiStatus = "Design saved to web configurations";
+        }
+
+        yield return LoadSavedConfigurations();
+    }
+
+    private void ApplySavedConfiguration(SavedConfiguration saved)
+    {
+        configuration.width = saved.width;
+        configuration.height = saved.height;
+        configuration.depth = saved.depth;
+        configuration.finish = saved.finish;
+        configuration.accentColor = saved.accentColor;
+        configuration.doorStyle = saved.doorStyle;
+        configuration.mirror = saved.mirror;
+        configuration.interiorLayout = saved.interiorLayout;
+        configuration.drawerCount = saved.drawerCount;
+        configuration.drawerPosition = saved.drawerPosition;
+        configuration.name = saved.name;
+        RebuildWardrobe();
     }
 
     private Dictionary<string, float> BuildVariables(float width, float height, float depth, float thickness, float shelfThickness, float innerWidth, float bodyHeight, float shelfDepth)
@@ -818,6 +934,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
     private sealed class WardrobeConfiguration
     {
+        public string name;
         public float width;
         public float height;
         public float depth;
@@ -831,6 +948,7 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
 
         public WardrobeConfiguration(Defaults defaults)
         {
+            name = defaults.name;
             width = defaults.width;
             height = defaults.height;
             depth = defaults.depth;
@@ -842,5 +960,44 @@ public sealed class WardrobeDemoBootstrap : MonoBehaviour
             drawerCount = defaults.drawerCount;
             drawerPosition = defaults.drawerPosition;
         }
+    }
+
+    [Serializable]
+    private sealed class SavedConfigurationList
+    {
+        public SavedConfiguration[] configurations;
+    }
+
+    [Serializable]
+    private sealed class SavedConfiguration
+    {
+        public string name;
+        public float width;
+        public float height;
+        public float depth;
+        public string finish;
+        public string accentColor;
+        public string doorStyle;
+        public string mirror;
+        public string interiorLayout;
+        public int drawerCount;
+        public string drawerPosition;
+    }
+
+    [Serializable]
+    private sealed class ConfigurationRequest
+    {
+        public int version;
+        public string name;
+        public float width;
+        public float height;
+        public float depth;
+        public string finish;
+        public string accentColor;
+        public string doorStyle;
+        public string mirror;
+        public string interiorLayout;
+        public int drawerCount;
+        public string drawerPosition;
     }
 }

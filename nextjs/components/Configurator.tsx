@@ -82,6 +82,17 @@ export function Configurator() {
   const update = <Key extends keyof WardrobeInput>(key: Key, value: WardrobeInput[Key]) => {
     setConfig((current) => ({ ...current, [key]: value }));
   };
+  const updateDrawerCount = (drawerCount: number) => {
+    if (drawerCount === config.drawerCount) return;
+    update("drawerCount", drawerCount);
+    // Drawer edits are an interior-inspection action: open the doors when
+    // needed, and leave them open if the user already opened them.
+    if (!doorsOpen) {
+      setDoorsOpen(true);
+      setFrontView(true);
+      setCameraResetKey((current) => current + 1);
+    }
+  };
   const price = useMemo(() => estimatePrice(config), [config]);
 
   const toggleDoors = () => {
@@ -311,9 +322,9 @@ export function Configurator() {
               <div className="drawer-row">
                 <label htmlFor="drawer-count">Drawers</label>
                 <div className="stepper">
-                  <button type="button" aria-label="Remove a drawer" onClick={() => update("drawerCount", Math.max(0, config.drawerCount - 1))}>−</button>
+                  <button type="button" aria-label="Remove a drawer" onClick={() => updateDrawerCount(Math.max(0, config.drawerCount - 1))}>−</button>
                   <output id="drawer-count">{config.drawerCount}</output>
-                  <button type="button" aria-label="Add a drawer" onClick={() => update("drawerCount", Math.min(4, config.drawerCount + 1))}>+</button>
+                  <button type="button" aria-label="Add a drawer" onClick={() => updateDrawerCount(Math.min(4, config.drawerCount + 1))}>+</button>
                 </div>
               </div>
               {config.drawerCount > 0 && (
