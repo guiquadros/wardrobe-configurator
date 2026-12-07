@@ -41,6 +41,8 @@ namespace WardrobeConfigurator.Wardrobe
 
             var geometry = _specification.Geometry;
             var layout = new WardrobeLayout(configuration, geometry);
+            var drawerBlock = layout.GetDrawerBlock(configuration.DrawerCount, configuration.DrawerPosition,
+                geometry.Drawer);
 
             foreach (var part in _specification.BoxParts)
             {
@@ -49,10 +51,16 @@ namespace WardrobeConfigurator.Wardrobe
                     continue;
                 }
 
+                var position = RecipeExpression.EvaluateVector(part.Position, layout.Variables);
+                if (part.Material == "interior" && drawerBlock != null && drawerBlock.Contains(position.y))
+                {
+                    continue;
+                }
+
                 CreatePart(
                     _root,
                     part.Label,
-                    RecipeExpression.EvaluateVector(part.Position, layout.Variables),
+                    position,
                     RecipeExpression.EvaluateVector(part.Size, layout.Variables),
                     bodyMaterial);
             }
@@ -66,7 +74,7 @@ namespace WardrobeConfigurator.Wardrobe
                     WardrobeLayout.Centimeters(geometry.RailRadiusCm), metalMaterial);
             }
 
-            BuildDrawers(configuration, layout, bodyMaterial, frontMaterial, hardwareMaterial);
+            BuildDrawers(configuration, layout, drawerBlock, bodyMaterial, frontMaterial, hardwareMaterial);
 
             var leftMirror = configuration.Mirror == "full" || configuration.Mirror == "left";
             var rightMirror = configuration.Mirror == "full" || configuration.Mirror == "right";
@@ -125,20 +133,16 @@ namespace WardrobeConfigurator.Wardrobe
             return _specification.Finishes[0];
         }
 
-        private void BuildDrawers(WardrobeConfiguration configuration, WardrobeLayout layout, Material bodyMaterial,
-            Material frontMaterial, Material handleMaterial)
+        private void BuildDrawers(WardrobeConfiguration configuration, WardrobeLayout layout, DrawerBlock block,
+            Material bodyMaterial, Material frontMaterial, Material handleMaterial)
         {
-            if (configuration.DrawerCount == 0)
+            if (block == null)
             {
                 return;
             }
 
             var drawer = _specification.Geometry.Drawer;
-            var startRatio = configuration.DrawerPosition == "middle"
-                ? drawer.MiddleRatio
-                : drawer.BottomRatio;
-            var drawerHeight = Mathf.Min(WardrobeLayout.Centimeters(drawer.MaxHeightCm),
-                layout.BodyHeight * drawer.HeightRatio);
+            var drawerHeight = block.DrawerHeight;
             var drawerDepth = Mathf.Max(WardrobeLayout.Centimeters(drawer.MinimumDepthCm),
                 layout.Depth - layout.Thickness * 2f - 0.12f);
             var drawerWidth = layout.InnerWidth * 0.94f;
@@ -146,7 +150,7 @@ namespace WardrobeConfigurator.Wardrobe
 
             for (var index = 0; index < configuration.DrawerCount; index++)
             {
-                var y = layout.BodyHeight * startRatio + drawerHeight * index;
+                var y = block.StartY + drawerHeight * index;
                 var drawerRoot = new GameObject("Drawer " + (index + 1)).transform;
                 drawerRoot.SetParent(_root, false);
                 drawerRoot.localPosition = new Vector3(0f, y, 0f);

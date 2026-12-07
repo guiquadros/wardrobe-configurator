@@ -80,6 +80,15 @@ namespace WardrobeConfigurator.Components
             }
         }
 
+        private void OnApplicationFocus(bool hasFocus)
+        {
+            // Designs can also be saved or deleted from the web app, so refresh when Unity regains focus.
+            if (hasFocus && _apiClient != null && !_apiRequestInProgress)
+            {
+                StartCoroutine(RefreshSavedConfigurations());
+            }
+        }
+
         private void OnDestroy()
         {
             _builder?.Clear();
@@ -139,10 +148,13 @@ namespace WardrobeConfigurator.Components
                 "Wardrobe configurator", _configuratorTitleStyle);
             GUILayout.BeginArea(new Rect(panelRect.x + 12f, panelRect.y + 42f, panelRect.width - 24f,
                 panelRect.height - 54f));
+            // No horizontal scrollbar: the panel is sized for its rows, and long design names clip instead.
             _configuratorScroll = GUILayout.BeginScrollView(
                 _configuratorScroll,
                 false,
                 true,
+                GUIStyle.none,
+                GUI.skin.verticalScrollbar,
                 GUILayout.Width(panelWidth - 24f),
                 GUILayout.Height(panelHeight - 54f));
             GUILayout.Label("Shared recipe v" + _specification.SchemaVersion + " · " + _specification.Unit);
@@ -322,10 +334,12 @@ namespace WardrobeConfigurator.Components
                     {
                         GUILayout.BeginHorizontal();
                         var marker = saved.Id == _activeSavedId ? "● " : string.Empty;
+                        // MinWidth(0) lets a long label shrink (and clip) so the Delete button always fits.
                         if (GUILayout.Button(marker + saved.Name + " · " + saved.Width + " × " + saved.Height +
-                                             " × " + saved.Depth + " cm · " + saved.DrawerCount + " drawers"))
+                                             " × " + saved.Depth + " cm · " + saved.DrawerCount + " drawers",
+                                GUILayout.MinWidth(0f)))
                         {
-                            ApplySavedConfiguration(saved);
+                            StartCoroutine(LoadSavedConfiguration(saved));
                         }
 
                         if (GUILayout.Button("Delete", GUILayout.Width(110f)))
@@ -388,7 +402,8 @@ namespace WardrobeConfigurator.Components
 
         private static float GetConfiguratorPanelWidth()
         {
-            return Mathf.Min(Screen.width - 32f, Mathf.Min(560f, Mathf.Max(430f, Screen.width * 0.34f)));
+            // Wide enough for the four mirror buttons and a saved-design row with its Delete button.
+            return Mathf.Min(Screen.width - 32f, Mathf.Clamp(Screen.width * 0.36f, 560f, 680f));
         }
 
         private float GetConfiguratorHorizontalOffsetRatio()
@@ -531,13 +546,16 @@ namespace WardrobeConfigurator.Components
                 : _apiClient.Update(id, payload, onSaved, onError);
             _apiRequestInProgress = false;
 
-            if (succeeded)
+            if (!succeeded)
             {
-                yield return RefreshSavedConfigurations();
-                _apiStatus = id == null
-                    ? "<color=green><b>Design saved to web configurations</b></color>"
-                    : "<color=green><b>Saved design updated</b></color>";
+                yield return RefreshAfterFailure();
+                yield break;
             }
+
+            yield return RefreshSavedConfigurations();
+            _apiStatus = id == null
+                ? "<color=green><b>Design saved to web configurations</b></color>"
+                : "<color=green><b>Saved design updated</b></color>";
         }
 
         private IEnumerator DeleteSavedConfiguration(SavedConfiguration saved)
@@ -550,22 +568,54 @@ namespace WardrobeConfigurator.Components
                 error => _apiStatus = "<color=red><b>Could not delete design: " + error + "</b></color>");
             _apiRequestInProgress = false;
 
-            if (succeeded)
+            if (!succeeded)
             {
-                if (_activeSavedId == saved.Id)
-                {
-                    _activeSavedId = null;
-                }
-
-                yield return RefreshSavedConfigurations();
+                yield return RefreshAfterFailure();
+                yield break;
             }
+
+            if (_activeSavedId == saved.Id)
+            {
+                _activeSavedId = null;
+            }
+
+            yield return RefreshSavedConfigurations();
         }
 
-        private void ApplySavedConfiguration(SavedConfiguration saved)
+        /// <summary>
+        /// Fetches the latest version of a saved design before applying it, so changes made in the web app are
+        /// picked up. If it was deleted there, the list is reloaded.
+        /// </summary>
+        private IEnumerator LoadSavedConfiguration(SavedConfiguration saved)
         {
-            _configuration.Apply(saved);
-            _activeSavedId = saved.Id;
+            SavedConfiguration latest = null;
+            _apiRequestInProgress = true;
+            yield return _apiClient.Get(
+                saved.Id,
+                configuration => latest = configuration,
+                error => _apiStatus = "<color=red><b>Could not load “" + saved.Name + "”: " + error + "</b></color>");
+            _apiRequestInProgress = false;
+
+            if (latest == null)
+            {
+                yield return RefreshAfterFailure();
+                yield break;
+            }
+
+            _configuration.Apply(latest);
+            _activeSavedId = latest.Id;
             RebuildWardrobe();
+        }
+
+        /// <summary>
+        /// A failed load, update, or delete usually means the design changed in the web app, so reload the list
+        /// and keep the error message visible.
+        /// </summary>
+        private IEnumerator RefreshAfterFailure()
+        {
+            var failureStatus = _apiStatus;
+            yield return RefreshSavedConfigurations();
+            _apiStatus = failureStatus;
         }
 
         private SavedConfiguration FindSavedConfiguration(string id)
@@ -596,7 +646,7 @@ namespace WardrobeConfigurator.Components
 
         private void DrawMirrorButton(string value, string label)
         {
-            if (GUILayout.Toggle(_configuration.Mirror == value, label, GUI.skin.button))
+            if (GUILayout.Toggle(_configuration.Mirror == value, label, GUI.skin.button, GUILayout.MinWidth(0f)))
             {
                 SetMirror(value);
             }

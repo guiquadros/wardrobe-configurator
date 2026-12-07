@@ -34,6 +34,13 @@ namespace WardrobeConfigurator.Api
             }, onError);
         }
 
+        /// <summary><c>GET /api/configurations/{id}</c></summary>
+        public IEnumerator Get(string id, Action<SavedConfiguration> onSuccess, Action<string> onError)
+        {
+            return Send(ItemUrl(id), UnityWebRequest.kHttpVerbGET, null,
+                body => onSuccess(JsonUtility.FromJson<SavedConfigurationResponse>(body).Configuration), onError);
+        }
+
         /// <summary><c>POST /api/configurations</c></summary>
         public IEnumerator Create(ConfigurationRequest payload, Action<SavedConfiguration> onSuccess,
             Action<string> onError)

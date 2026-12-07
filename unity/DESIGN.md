@@ -9,12 +9,12 @@ A minimal Unity 6 (Built-in Render Pipeline) project. One scene, one bootstrap c
 | `Components/WardrobeDemoBootstrap.cs` | Composition root: loads the recipe, creates camera/lights/floor, rebuilds on change, draws the IMGUI panel, runs API coroutines |
 | `Components/WardrobeOrbitCamera.cs` | Right-drag orbit, scroll zoom, reset; offsets the view so the wardrobe is centered beside the panel |
 | `Wardrobe/WardrobeBuilder.cs` | Builds the hierarchy (panels, rail, drawers, doors, handles, mirrors); owns and destroys its materials |
-| `Wardrobe/WardrobeLayout.cs`, `RecipeExpression.cs` | Same layout derivation and `+`/`-` expression evaluator as `nextjs/lib/recipe.ts` |
+| `Wardrobe/WardrobeLayout.cs`, `RecipeExpression.cs`, `DrawerBlock.cs` | Same layout derivation, `+`/`-` expression evaluator, and drawer-block shelf omission as `nextjs/lib/recipe.ts` |
 | `Wardrobe/SpecificationLoader.cs` | Loads `Resources/Formify/wardrobe-spec` and rejects incomplete recipes |
 | `Wardrobe/MaterialFactory.cs` | Wood and Standard materials from recipe values (roughness → smoothness) |
 | `Wardrobe/WardrobeConfiguration.cs` | Editable state; converts to/from API DTOs |
 | `Wardrobe/DoorMotion.cs` | Exponential damping of a door's rotation or position (same constant as the web) |
-| `Api/ConfigurationsApiClient.cs` | `UnityWebRequest` coroutines for list/create/update/delete; surfaces the API's `{ error }` message |
+| `Api/ConfigurationsApiClient.cs` | `UnityWebRequest` coroutines for list/get/create/update/delete; surfaces the API's `{ error }` message |
 | `DTO/` | `JsonUtility` models for the recipe and the API (field names must match the JSON keys) |
 
 Runtime scripts compile into the `WardrobeConfigurator` assembly (`Assets/Scripts/WardrobeConfigurator.asmdef`) so the test assemblies can reference them.
@@ -24,7 +24,7 @@ Runtime scripts compile into the `WardrobeConfigurator` assembly (`Assets/Script
 1. `Start` loads `Resources/Formify/wardrobe-spec` (symbolic link to `shared/wardrobe-spec.json`) and deserializes it with `JsonUtility`.
 2. Any structural change calls `WardrobeBuilder.Build`, which destroys the previous hierarchy and materials, then creates cube/cylinder/sphere primitives whose local scale is the part size in meters. Rebuilding is cheap for ~30 primitives and keeps the code stateless.
 3. Hinged doors are children of an empty pivot on the hinge edge; sliding doors move their own transform. `Update` ticks every `DoorMotion`.
-4. The panel talks to `http://localhost:3000/api/configurations` (serialized on the component). Saved designs can be loaded, updated, and deleted; a design saved in Unity appears in the browser and vice versa.
+4. The panel talks to `http://localhost:3000/api/configurations` (serialized on the component). Clicking a saved design fetches its latest version (`GET /{id}`); if it was deleted in the browser, or an update or delete fails, the list reloads and the error stays visible. The list also reloads when the Unity window regains focus, like the web app does on tab focus. A design saved in Unity appears in the browser and vice versa.
 
 Unity is left-handed and Three.js right-handed. The port mirrors X (the camera looks from +Z, where screen-right is world -X), so the viewer's left door is built at +X.
 

@@ -5,8 +5,10 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import {
   centimeters,
+  deriveDrawerBlock,
   deriveLayout,
   evaluateBoxParts,
+  type DrawerBlock,
   type MaterialSlot,
   type Vector3Tuple,
   type WardrobeLayout,
@@ -167,25 +169,23 @@ function SlidingDoor({
 function DrawerStack({
   config,
   layout,
+  block,
   material,
   frontMaterial,
   hardwareMaterial,
 }: {
   config: WardrobeInput;
   layout: WardrobeLayout;
+  block: DrawerBlock | null;
   material: THREE.Material;
   frontMaterial: THREE.Material;
   hardwareMaterial: THREE.Material;
 }) {
-  if (config.drawerCount === 0) return null;
+  if (!block) return null;
 
-  const { bodyHeight, innerWidth, depth, thickness } = layout;
+  const { innerWidth, depth, thickness } = layout;
   const drawerSpec = WARDROBE_SPEC.geometry.drawer;
-  const startRatio = config.drawerPosition === "middle"
-    ? drawerSpec.middleRatio
-    : drawerSpec.bottomRatio;
-  const drawerHeight = Math.min(centimeters(drawerSpec.maxHeightCm), bodyHeight * drawerSpec.heightRatio);
-  const drawerStartY = bodyHeight * startRatio;
+  const { drawerHeight, startY: drawerStartY } = block;
   const drawerDepth = Math.max(centimeters(drawerSpec.minimumDepthCm), depth - thickness * 2 - 0.12);
   const drawerWidth = innerWidth * 0.94;
   const frontZ = depth / 2 - thickness - centimeters(drawerSpec.frontInsetCm);
@@ -221,7 +221,14 @@ export function WardrobeModel({
     () => deriveLayout({ width: config.width, height: config.height, depth: config.depth }),
     [config.width, config.height, config.depth],
   );
-  const parts = useMemo(() => evaluateBoxParts(layout, config.interiorLayout), [layout, config.interiorLayout]);
+  const drawerBlock = useMemo(
+    () => deriveDrawerBlock(layout, config.drawerCount, config.drawerPosition),
+    [layout, config.drawerCount, config.drawerPosition],
+  );
+  const parts = useMemo(
+    () => evaluateBoxParts(layout, config.interiorLayout, drawerBlock),
+    [layout, config.interiorLayout, drawerBlock],
+  );
   const { width, height, depth, thickness, innerWidth, bodyHeight, doorThickness, doorHeight } = layout;
 
   // Materials are created imperatively (not as JSX), so R3F does not dispose them for us.
@@ -269,6 +276,7 @@ export function WardrobeModel({
       <DrawerStack
         config={config}
         layout={layout}
+        block={drawerBlock}
         material={bodyMaterial}
         frontMaterial={frontMaterial}
         hardwareMaterial={hardwareMaterial}

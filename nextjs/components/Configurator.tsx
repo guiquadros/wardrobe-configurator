@@ -15,6 +15,7 @@ import {
   type FinishSpecification,
   type WardrobeInput,
 } from "@/lib/wardrobe";
+import { FormifyMark } from "@/components/FormifyLogo";
 import { useSavedDesigns } from "@/components/useSavedDesigns";
 import { WardrobeScene } from "@/components/WardrobeScene";
 
@@ -111,8 +112,9 @@ export function Configurator() {
     <main className="studio">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Formify home">
-          <span className="brand-mark">f.</span>
-          <span>formify<span className="brand-separator"> / </span><span className="brand-light">wardrobe studio</span></span>
+          <FormifyMark className="brand-mark" />
+          <span className="brand-name">FORMIFY</span>
+          <span className="brand-light"><span className="brand-separator">/ </span>wardrobe studio</span>
         </Link>
         <div className="topbar-right">
           <span className="studio-status"><i /> Design studio</span>

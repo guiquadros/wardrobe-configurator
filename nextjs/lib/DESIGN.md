@@ -5,7 +5,7 @@ Everything here is plain TypeScript with no React; `storage.ts` is server-only.
 | File | Responsibility |
 |---|---|
 | `wardrobe.ts` | Types (`WardrobeInput`, `WardrobeConfig`), defaults, limits, `parseWardrobeInput`, `toWardrobeInput`, `isSameInput`, `estimatePrice` |
-| `recipe.ts` | `deriveLayout` (centimeters → meters and named variables), `evaluateLinearExpression`, `evaluateBoxParts` |
+| `recipe.ts` | `deriveLayout` (centimeters → meters and named variables), `evaluateLinearExpression`, `deriveDrawerBlock`, `evaluateBoxParts` |
 | `configurationsClient.ts` | Browser `fetch` wrapper for the API: URLs, verbs, JSON, and `{ error }` messages |
 | `storage.ts` | JSON-file repository: list, get, create, update, delete |
 
@@ -16,6 +16,8 @@ JSON imports are typed with widened `string` values, so allowed values (finishes
 ## Recipe expressions
 
 `boxParts` positions and sizes are strings such as `"-halfWidth + halfThickness"`. The evaluator only supports names and numbers joined by `+`/`-`, and throws on unknown names. Unity has an equivalent C# evaluator.
+
+Drawers and shelves are positioned independently, so `evaluateBoxParts` omits any interior part (shelf) whose center falls inside the drawer block: the drawers occupy that compartment. The shelf the drawers rest on is kept, and carcass panels are never removed.
 
 ## Storage
 

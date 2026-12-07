@@ -83,6 +83,27 @@ namespace WardrobeConfigurator.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Get_ReturnsTheLatestVersion_AndNotFoundAfterDelete()
+        {
+            SavedConfiguration created = null;
+            yield return Create(NewRequest(), saved => created = saved);
+
+            SavedConfiguration fetched = null;
+            yield return _client.Get(created.Id, saved => fetched = saved, Fail);
+
+            Assert.That(fetched.Id, Is.EqualTo(created.Id));
+            Assert.That(fetched.Name, Is.EqualTo(created.Name));
+
+            yield return _client.Delete(created.Id, () => { }, Fail);
+            _createdIds.Remove(created.Id);
+            string error = null;
+            yield return _client.Get(created.Id, _ => Assert.Fail("A deleted design was returned."),
+                message => error = message);
+
+            Assert.That(error, Is.EqualTo(NotFoundMessage));
+        }
+
+        [UnityTest]
         public IEnumerator Update_ReplacesTheFields_KeepsTheId_AndMovesTheDesignToTheTop()
         {
             SavedConfiguration created = null;

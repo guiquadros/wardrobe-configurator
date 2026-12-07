@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEngine;
 using WardrobeConfigurator.DTO;
 
 namespace WardrobeConfigurator.Wardrobe
@@ -70,6 +71,23 @@ namespace WardrobeConfigurator.Wardrobe
         public float DoorHeight { get; }
 
         public IReadOnlyDictionary<string, float> Variables { get; }
+
+        /// <summary>
+        /// Returns where the drawer stack sits, or <c>null</c> when there are no drawers. Mirrors
+        /// <c>deriveDrawerBlock</c> in <c>nextjs/lib/recipe.ts</c>.
+        /// </summary>
+        public DrawerBlock GetDrawerBlock(int drawerCount, string drawerPosition, DrawerSpecification drawer)
+        {
+            if (drawerCount == 0)
+            {
+                return null;
+            }
+
+            var startRatio = drawerPosition == "middle" ? drawer.MiddleRatio : drawer.BottomRatio;
+            var drawerHeight = Mathf.Min(Centimeters(drawer.MaxHeightCm), BodyHeight * drawer.HeightRatio);
+            var startY = BodyHeight * startRatio;
+            return new DrawerBlock(startY, startY + drawerHeight * drawerCount, drawerHeight);
+        }
 
         public static float Centimeters(float value)
         {

@@ -15,6 +15,8 @@
 
 A mesh file (glTF/FBX) stores fixed vertices: it cannot add shelves or keep panel thickness when resized, and Three.js and Unity materials are not interchangeable. Sharing the *construction rules* lets each engine build equivalent native meshes from identical numbers. Engine-specific code is limited to rendering, cameras, UI, and animation APIs.
 
+Interior parts (`material: "interior"`) are omitted by both renderers when their center falls inside the drawer stack, so drawers never cross a shelf.
+
 The expression language is deliberately minimal (`+`/`-` of names and numbers). Anything that needs multiplication (for example, shelf heights as a ratio of the body height) is derived in code as a named variable, which keeps both evaluators trivial.
 
 ## Changing the product

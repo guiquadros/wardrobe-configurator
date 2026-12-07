@@ -1,4 +1,4 @@
-import { WARDROBE_SPEC, type InteriorLayout, type WardrobeInput } from "@/lib/wardrobe";
+import { WARDROBE_SPEC, type DrawerPosition, type InteriorLayout, type WardrobeInput } from "@/lib/wardrobe";
 
 export type Vector3Tuple = [number, number, number];
 
@@ -28,6 +28,13 @@ export type WardrobeLayout = {
   doorHeight: number;
   /** Named values that the `boxParts` expressions may reference. */
   variables: Record<string, number>;
+};
+
+/** Vertical extent of the drawer stack, in meters from the floor. */
+export type DrawerBlock = {
+  startY: number;
+  endY: number;
+  drawerHeight: number;
 };
 
 export function centimeters(value: number): number {
@@ -100,8 +107,30 @@ export function evaluateLinearExpression(expression: string, variables: Record<s
   }, 0);
 }
 
-/** Returns the fixed panels and shelves of the shared recipe that apply to the selected interior layout. */
-export function evaluateBoxParts(layout: WardrobeLayout, interiorLayout: InteriorLayout): EvaluatedBoxPart[] {
+/** Returns where the drawer stack sits, or `null` when there are no drawers. */
+export function deriveDrawerBlock(
+  layout: WardrobeLayout,
+  drawerCount: number,
+  drawerPosition: DrawerPosition,
+): DrawerBlock | null {
+  if (drawerCount === 0) return null;
+  const drawer = WARDROBE_SPEC.geometry.drawer;
+  const startRatio = drawerPosition === "middle" ? drawer.middleRatio : drawer.bottomRatio;
+  const drawerHeight = Math.min(centimeters(drawer.maxHeightCm), layout.bodyHeight * drawer.heightRatio);
+  const startY = layout.bodyHeight * startRatio;
+  return { startY, endY: startY + drawerHeight * drawerCount, drawerHeight };
+}
+
+/**
+ * Returns the fixed panels and shelves of the shared recipe that apply to the selected interior layout.
+ * Interior parts (shelves) whose center falls inside the drawer block are omitted, because the drawers
+ * occupy that compartment. A shelf the drawers rest on (center exactly at the block's base) is kept.
+ */
+export function evaluateBoxParts(
+  layout: WardrobeLayout,
+  interiorLayout: InteriorLayout,
+  drawerBlock: DrawerBlock | null = null,
+): EvaluatedBoxPart[] {
   return WARDROBE_SPEC.boxParts
     .filter((part) => !part.layouts || part.layouts.includes(interiorLayout))
     .map((part) => ({
@@ -110,5 +139,10 @@ export function evaluateBoxParts(layout: WardrobeLayout, interiorLayout: Interio
       material: part.material,
       position: part.position.map((expression) => evaluateLinearExpression(expression, layout.variables)) as Vector3Tuple,
       size: part.size.map((expression) => evaluateLinearExpression(expression, layout.variables)) as Vector3Tuple,
-    }));
+    }))
+    .filter((part) => !(drawerBlock && part.material === "interior" && isInsideDrawerBlock(part.position[1], drawerBlock)));
+}
+
+function isInsideDrawerBlock(centerY: number, block: DrawerBlock): boolean {
+  return centerY > block.startY && centerY < block.endY;
 }

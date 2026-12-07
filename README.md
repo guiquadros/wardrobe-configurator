@@ -76,6 +76,10 @@ All runtime packages are on their latest stable release. Three development tools
 | `vitest`, `@vitest/coverage-v8` | 5.1.2 | Latest |
 | `@types/node` | 22.x | Matches the oldest supported runtime (`engines.node >=22.12`: the oldest maintained Node.js LTS, at the minor version Vitest requires), so the editor does not offer APIs that are missing on that version |
 
+## Branding
+
+The Formify name and logo belong to Formify and are used only to present this assignment. The mark in `nextjs/components/FormifyLogo.tsx` and `nextjs/app/icon.svg` uses the rectangle geometry of the icon published at formify.com.
+
 ## Unity: pipeline and input choices
 
 The Unity demo uses the **Built-in Render Pipeline** and the **legacy Input Manager**. Unity Hub flags the Built-in pipeline as deprecated; that deprecation arrived in Unity 6.5. Most of this project was developed on Unity 6.3 LTS, where Built-in is fully supported, and moved to 6.6 only near the end, so a migration was not needed to deliver it.
@@ -83,6 +87,8 @@ The Unity demo uses the **Built-in Render Pipeline** and the **legacy Input Mana
 Both were deliberate choices for a small, self-contained demo. The Built-in vertex/fragment shader mirrors the web GLSL almost line for line, which makes the "same material in two engines" comparison easy to read. The legacy `Input` API needs no extra package or input assets, and it is the API I can iterate with fastest, which let me spend the time on the shared recipe, the shader, and the API integration instead.
 
 ## Future improvements
+
+Known limits of this prototype and the next steps, in priority order. Each one is localized to a specific layer.
 
 - **Unity: migrate to URP.** Port `ProceduralWood.shader` to URP (`HLSLPROGRAM`, `UniversalForward`, main-light shadows), switch runtime materials to `Universal Render Pipeline/Lit`, and add URP pipeline assets. The grain formula, recipe, builder, and API client stay the same.
 - **Unity: migrate to the Input System package.** Replace the `Input.GetKeyDown`, `GetMouseButton`, and axis calls in the bootstrap and orbit camera with Input Actions.

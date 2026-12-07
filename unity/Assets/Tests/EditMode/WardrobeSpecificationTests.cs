@@ -111,6 +111,42 @@ namespace WardrobeConfigurator.Tests.EditMode
         }
 
         [Test]
+        public void DrawerBlock_FitsInsideTheCarcass_ForEveryPositionCountAndHeightExtreme()
+        {
+            var dimensions = _specification.Dimensions;
+            foreach (var height in new[] { dimensions.Height.Min, dimensions.Height.Max })
+            foreach (var position in new[] { "bottom", "middle" })
+            {
+                for (var count = 1; count <= _specification.Limits.MaxDrawerCount; count++)
+                {
+                    var configuration = CreateConfiguration(_specification.Defaults.Width, height,
+                        _specification.Defaults.Depth);
+                    var layout = new WardrobeLayout(configuration, _specification.Geometry);
+                    var block = layout.GetDrawerBlock(count, position, _specification.Geometry.Drawer);
+                    var context = count + " " + position + " drawers at height " + height;
+
+                    Assert.That(block.StartY, Is.GreaterThanOrEqualTo(layout.Thickness), context);
+                    Assert.That(block.EndY, Is.LessThanOrEqualTo(layout.BodyHeight - layout.Thickness), context);
+                    Assert.That(block.EndY - block.StartY,
+                        Is.EqualTo(block.DrawerHeight * count).Within(Tolerance), context);
+                }
+            }
+        }
+
+        [Test]
+        public void DrawerBlock_FourMiddleDrawers_OccupyTheMiddleShelfCompartment()
+        {
+            var configuration = CreateConfiguration(180f, 220f, 60f);
+            var layout = new WardrobeLayout(configuration, _specification.Geometry);
+            var block = layout.GetDrawerBlock(4, "middle", _specification.Geometry.Drawer);
+
+            Assert.That(layout.GetDrawerBlock(0, "middle", _specification.Geometry.Drawer), Is.Null);
+            Assert.That(block.Contains(layout.Variables["shelfMiddleY"]), Is.True);
+            Assert.That(block.Contains(layout.Variables["shelfLowY"]), Is.False, "The drawers rest on the low shelf.");
+            Assert.That(block.Contains(layout.Variables["shelfHighY"]), Is.False);
+        }
+
+        [Test]
         public void Parse_ReturnsNull_ForInvalidOrIncompleteJson()
         {
             Assert.That(SpecificationLoader.Parse("not json"), Is.Null);

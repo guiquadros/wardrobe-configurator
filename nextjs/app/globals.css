@@ -4,6 +4,7 @@
   --muted: #89877f;
   --line: #e7e4dc;
   --accent: #c16f50;
+  --formify-green: #1d543d;
   --serif: Georgia, "Times New Roman", serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
 }
@@ -38,9 +39,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   border-bottom: 1px solid var(--line);
   background: rgba(250, 249, 246, 0.78);
 }
-.brand { display: inline-flex; gap: 12px; align-items: center; color: var(--ink); text-decoration: none; font-weight: 600; letter-spacing: -0.035em; font-size: 14px; }
-.brand-mark { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 50%; color: #f8f6f0; background: var(--ink); font-family: var(--serif); font-size: 17px; font-style: italic; }
-.brand-separator, .brand-light { color: #a09d94; font-weight: 400; }
+.brand { display: inline-flex; gap: 12px; align-items: center; color: var(--ink); text-decoration: none; font-size: 14px; }
+.brand-mark { width: 36px; height: auto; flex-shrink: 0; }
+.brand-name { font-weight: 500; letter-spacing: .24em; font-size: 13px; }
+.brand-separator, .brand-light { color: #a09d94; font-weight: 400; letter-spacing: -0.02em; }
 .topbar-right { display: flex; align-items: center; gap: 31px; }
 .studio-status { display: flex; align-items: center; gap: 8px; color: #706f67; font-size: 11px; }
 .studio-status i { width: 6px; height: 6px; border-radius: 50%; background: #8ca17c; }
@@ -157,7 +159,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .page-footer span:nth-child(2) { font-family: var(--serif); font-size: 11px; font-style: italic; letter-spacing: 0; }
 .page-footer b { padding-left: 4px; color: var(--accent); font-size: 12px; }
 .loading-screen { min-height: 100vh; display: grid; align-content: center; justify-items: center; background: var(--paper); color: #86837b; font-family: var(--serif); }
-.loading-mark { display: grid; width: 38px; height: 38px; place-items: center; border-radius: 50%; background: var(--ink); color: white; font-style: italic; }
+.loading-mark { width: 48px; height: auto; }
 
 @media (min-width: 1600px) {
   .workspace { grid-template-columns: minmax(0, 1fr) 390px; }
@@ -185,7 +187,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 }
 @media (max-width: 480px) {
   .brand { gap: 8px; font-size: 12px; }
-  .brand-mark { width: 26px; height: 26px; }
+  .brand-mark { width: 30px; }
+  .brand-name { font-size: 12px; }
   .studio-status { font-size: 10px; }
   .workspace { padding-right: 16px; padding-left: 16px; }
   .preview-heading { align-items: flex-start; flex-direction: column; gap: 14px; }
