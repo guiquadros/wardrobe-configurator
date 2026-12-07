@@ -32,6 +32,7 @@ namespace WardrobeConfigurator.Components
         private Vector2 _configuratorScroll;
         private GUISkin _configuratorSkin;
         private bool _doorsOpen;
+        private Material _backdropMaterial;
         private Material _floorMaterial;
         private WardrobeOrbitCamera _orbitCamera;
         private SavedConfiguration[] _savedConfigurations = Array.Empty<SavedConfiguration>();
@@ -77,6 +78,16 @@ namespace WardrobeConfigurator.Components
             if (_configuratorSkin != null)
             {
                 Destroy(_configuratorSkin);
+            }
+
+            if (_backdropMaterial != null)
+            {
+                Destroy(_backdropMaterial);
+            }
+
+            if (_floorMaterial != null)
+            {
+                Destroy(_floorMaterial);
             }
         }
 
@@ -304,15 +315,15 @@ namespace WardrobeConfigurator.Components
 
         private void BuildEnvironment()
         {
-            var floorColor = ParseColor(_specification.Materials.Floor.Color);
+            var backgroundColor = ParseColor("#e9e5dd");
             ConfigureStudioAmbientLight();
             CreateDirectionalLight(
                 "Warm key light",
-                ParseColor("#fff1dc"),
+                ParseColor("#fff8f0"),
                 0.72f,
-                Quaternion.LookRotation(new Vector3(3f, -6f, -5f)),
+                Quaternion.LookRotation(new Vector3(-3f, -6f, -5f)),
                 LightShadows.Soft,
-                0.42f);
+                0.36f);
             CreateDirectionalLight(
                 "Cool fill light",
                 ParseColor("#dbe4ed"),
@@ -324,18 +335,37 @@ namespace WardrobeConfigurator.Components
             var cameraObject = new GameObject("Demo Camera");
             var camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = floorColor;
+            camera.backgroundColor = backgroundColor;
             camera.fieldOfView = 34f;
             camera.allowHDR = true;
             cameraObject.tag = "MainCamera";
             cameraObject.AddComponent<AudioListener>();
             _orbitCamera = cameraObject.AddComponent<WardrobeOrbitCamera>();
 
+            var backdrop = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            backdrop.name = "Paper studio backdrop";
+            backdrop.transform.position = new Vector3(0f, 10f, -10f);
+            backdrop.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+            backdrop.transform.localScale = new Vector3(40f, 1f, 2f);
+            var backdropRenderer = backdrop.GetComponent<Renderer>();
+            backdropRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            backdropRenderer.receiveShadows = false;
+            _backdropMaterial = new Material(Shader.Find("Unlit/Color"))
+            {
+                color = backgroundColor
+            };
+            backdropRenderer.sharedMaterial = _backdropMaterial;
+
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Neutral display floor";
+            floor.name = "Grey studio floor";
             floor.transform.position = new Vector3(0f, -0.01f, 0f);
-            floor.transform.localScale = new Vector3(3f, 1f, 3f);
-            _floorMaterial = CreateStandardMaterial(_specification.Materials.Floor);
+            floor.transform.localScale = new Vector3(20f, 1f, 20f);
+            _floorMaterial = CreateStandardMaterial(new MaterialSpecification
+            {
+                Color = "#c8c6c5",
+                Metalness = 0f,
+                Roughness = 0.95f
+            });
             _generatedMaterials.Remove(_floorMaterial);
             floor.GetComponent<Renderer>().sharedMaterial = _floorMaterial;
         }

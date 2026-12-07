@@ -7,9 +7,9 @@ namespace WardrobeConfigurator.Components
     {
         // Matches the front-right, lightly elevated editorial angle used by the web preview.
         // A more frontal angle keeps both doors at similar apparent widths.
-        private const float defaultDistance = 6.35f;
-        private const float defaultYaw = 198f;
-        private const float defaultPitch = 12f;
+        private const float defaultDistance = 5.5f;
+        private const float defaultYaw = 175f;
+        private const float defaultPitch = 2.25f;
 
         private float _distance = defaultDistance;
         private float _horizontalOffsetRatio;
