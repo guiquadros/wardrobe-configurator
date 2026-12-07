@@ -255,6 +255,23 @@ namespace WardrobeConfigurator.Components
             GUI.enabled = wasGuiEnabled;
 
             GUILayout.Space(8f);
+            GUILayout.Label("Mirror");
+            GUILayout.Label("Mirror placement");
+            GUILayout.BeginHorizontal();
+            DrawMirrorButton("none", "None");
+            DrawMirrorButton("full", "Both doors");
+            DrawMirrorButton("left", "Left door");
+            DrawMirrorButton("right", "Right door");
+            GUILayout.EndHorizontal();
+
+            if (GUILayout.Button("Reset camera (R)"))
+            {
+                _orbitCamera?.ResetView();
+            }
+
+            GUILayout.Label("Right-drag to orbit · scroll to zoom · Space toggles doors");
+            
+            GUILayout.Space(8f);
             GUILayout.Label("Shared web configurations");
             if (GUILayout.Button("Load Saved Designs"))
             {
@@ -282,23 +299,7 @@ namespace WardrobeConfigurator.Components
                     }
                 }
             }
-
-            GUILayout.Space(8f);
-            GUILayout.Label("Mirror");
-            GUILayout.Label("Mirror placement");
-            GUILayout.BeginHorizontal();
-            DrawMirrorButton("none", "None");
-            DrawMirrorButton("full", "Both doors");
-            DrawMirrorButton("left", "Left door");
-            DrawMirrorButton("right", "Right door");
-            GUILayout.EndHorizontal();
-
-            if (GUILayout.Button("Reset camera (R)"))
-            {
-                _orbitCamera?.ResetView();
-            }
-
-            GUILayout.Label("Right-drag to orbit · scroll to zoom · Space toggles doors");
+            
             GUILayout.Space(16f);
             GUILayout.EndScrollView();
             GUILayout.EndArea();
