@@ -142,6 +142,15 @@ namespace WardrobeConfigurator.Components
                 _doorsOpen = true;
                 RebuildWardrobe(doorsWereOpen);
             }
+            
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Toggle(_configuration.DrawerPosition == "bottom", "Bottom", GUI.skin.button))
+                SetDrawerPosition("bottom");
+            if (GUILayout.Toggle(_configuration.DrawerPosition == "middle", "Middle", GUI.skin.button))
+                SetDrawerPosition("middle");
+            if (GUILayout.Toggle(_configuration.DrawerPosition == "top", "Top", GUI.skin.button))
+                SetDrawerPosition("top");
+            GUILayout.EndHorizontal();git d
 
             GUILayout.Space(8f);
             GUILayout.Label("Shared web configurations");
@@ -159,15 +168,6 @@ namespace WardrobeConfigurator.Components
                     ApplySavedConfiguration(saved);
 
             GUILayout.EndScrollView();
-
-            GUILayout.BeginHorizontal();
-            if (GUILayout.Toggle(_configuration.DrawerPosition == "bottom", "Bottom", GUI.skin.button))
-                SetDrawerPosition("bottom");
-            if (GUILayout.Toggle(_configuration.DrawerPosition == "middle", "Middle", GUI.skin.button))
-                SetDrawerPosition("middle");
-            if (GUILayout.Toggle(_configuration.DrawerPosition == "top", "Top", GUI.skin.button))
-                SetDrawerPosition("top");
-            GUILayout.EndHorizontal();
 
             GUILayout.Space(8f);
             GUILayout.Label("Mirror");
