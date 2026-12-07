@@ -7,6 +7,12 @@ namespace WardrobeConfigurator.DTO
     public sealed class SavedConfiguration
     {
         [SerializeField]
+        private string id;
+
+        [SerializeField]
+        private string updatedAt;
+
+        [SerializeField]
         private string name;
 
         [SerializeField]
@@ -38,6 +44,18 @@ namespace WardrobeConfigurator.DTO
 
         [SerializeField]
         private string drawerPosition;
+
+        public string Id
+        {
+            get => id;
+            set => id = value;
+        }
+
+        public string UpdatedAt
+        {
+            get => updatedAt;
+            set => updatedAt = value;
+        }
 
         public string Name
         {

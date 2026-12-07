@@ -1,19 +1,24 @@
 # React and 3D components
 
-## State and UI
+| File | Responsibility |
+|---|---|
+| `ConfiguratorLoader.tsx` | Client boundary; loads `Configurator` without server rendering |
+| `Configurator.tsx` | Composition root: editable configuration, view state, controls, save/load actions |
+| `useSavedDesigns.ts` | Custom hook: saved list, busy/status state, create/update/delete, refresh on mount and window focus |
+| `WardrobeScene.tsx` | R3F `Canvas`, lights, floor, contact shadows, `OrbitControls`, camera presets |
+| `WardrobeModel.tsx` | Builds the wardrobe from the recipe; doors and drawers; door animation |
+| `woodMaterial.ts` | Procedural wood: GLSL injected into `MeshStandardMaterial` |
 
-`Configurator` is the client-side composition root. It owns the current `WardrobeConfig`, transient door-open state, loading/saving feedback, and the list of saved configurations. Reusable controls emit typed updates; they do not talk to the API or rebuild geometry themselves. A single config state object keeps the UI and renderer synchronized.
+## State
 
-The panel separates dimensions, material finish, door color, door, mirror, and interior controls. Door colors are selected directly from the swatches without a separate paint toggle. Native inputs are used where they provide good keyboard/accessibility behavior. Color swatches have text labels and selected state; save/load controls expose progress and errors. The Unity and web configurators use matching labels and drawer-position choices. Both finish selectors currently expose Oak and Walnut; the shared recipe and renderers also support Paint for configurations that already contain that finish.
+`Configurator` holds one `WardrobeInput` and replaces it immutably on every change, so the scene, price, dirty check, and API all read the same object. View-only state (`doorsOpen`, `frontView`, camera reset key) stays separate and is never saved. The *active* design (set by Load or Save) enables **Update**, which is disabled until the current configuration differs from the saved one. Finish buttons and swatches are generated from the recipe's finish list and colors.
 
-## Three.js scene
+## Scene
 
-React Three Fiber (R3F) is a React renderer for Three.js: JSX nodes such as `<mesh>` describe Three.js objects, and prop updates synchronize them with the scene. The wardrobe is composed from boxes whose positions and dimensions are derived from centimeters. Door groups pivot around their outer edges for hinge motion; sliding panels translate along the wardrobe width.
+React Three Fiber (R3F) renders JSX such as `<mesh>` into real Three.js objects. `WardrobeModel` evaluates the recipe's fixed panels through `lib/recipe.ts`, then adds the dynamic parts (rail, drawers, doors). Door meshes are children of a `group` placed on the hinge edge, so rotating the group swings the door around the hinge; sliding doors translate on two depth planes. `useFrame` animates both with frame-rate-independent exponential damping (`THREE.MathUtils.damp`).
 
-`WardrobeScene` owns camera, lighting, floor, and `OrbitControls`. `WardrobeModel` owns the configurable assembly. It evaluates the shared box-part blueprint and uses `useFrame` with exponential damping to animate groups toward their open or closed transforms. Hinged groups rotate around a true hinge pivot at 115°, while sliding panels move to the cabinet sides for an unobstructed interior view. Components remain separate so a scene concern (camera) cannot accidentally become part of the persisted configuration.
+Materials are created with `useMemo` and passed as props. R3F only disposes objects it creates from JSX, so each material has a `useEffect` cleanup that calls `dispose()` when it is replaced or unmounted.
 
-## Shader
+## Wood shader
 
-The wood finish keeps its procedural distorted sinusoidal grain, injected into a `MeshStandardMaterial` so the grain receives scene lighting and the wardrobe panels cast and receive scene shadows. The shared finish recipe supplies its two wood colors and grain scale. The other finish choices also use `MeshStandardMaterial`.
-
-The GLSL is intentionally small enough to inspect. It is not a physically accurate timber simulation; it demonstrates coordinate mapping, noise, and the GPU fragment pipeline while leaving surface lighting to Three.js. The shared recipe supplies the finish colors and grain scale, so the web shader and Unity shader start from the same material values even though their shader host languages differ.
+`createWoodMaterial` keeps a `MeshStandardMaterial` (Three.js lighting and shadows) and uses `onBeforeCompile` to: pass the mesh UV to the fragment stage, add hash/value-noise helpers, and replace `diffuseColor` with `mix(darkWood, lightWood, grain)`, where `grain` combines noise-warped sine bands and fine pore noise. Recipe colors and grain scale are written into the GLSL source, so `customProgramCacheKey` gives each finish its own compiled program. The insertion points depend on Three.js shader chunk names (`<common>`, `<uv_vertex>`, `<color_fragment>`), which should be checked when upgrading Three.js. The same formula is implemented in `unity/Assets/Shaders/ProceduralWood.shader`.

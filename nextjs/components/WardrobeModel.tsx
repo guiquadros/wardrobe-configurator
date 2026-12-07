@@ -1,20 +1,26 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
+import {
+  centimeters,
+  deriveLayout,
+  evaluateBoxParts,
+  type MaterialSlot,
+  type Vector3Tuple,
+  type WardrobeLayout,
+} from "@/lib/recipe";
 import {
   getFinishSpecification,
   WARDROBE_SPEC,
   type WardrobeInput,
 } from "@/lib/wardrobe";
-
-type BoxSize = [number, number, number];
-type Point = [number, number, number];
+import { createWoodMaterial } from "@/components/woodMaterial";
 
 function box(
-  position: Point,
-  size: BoxSize,
+  position: Vector3Tuple,
+  size: Vector3Tuple,
   material: THREE.Material,
   key?: string,
 ) {
@@ -23,80 +29,6 @@ function box(
       <boxGeometry args={size} />
     </mesh>
   );
-}
-
-function centimeters(value: number) {
-  return value / 100;
-}
-
-/** Evaluates the recipe's intentionally tiny `a + b - c` expression language. */
-function evaluateLinearExpression(expression: string, variables: Record<string, number>): number {
-  const tokens = expression.replaceAll(" ", "").match(/[+-]?[^+-]+/g) ?? [];
-  return tokens.reduce((total, token) => {
-    const sign = token.startsWith("-") ? -1 : 1;
-    const name = token.replace(/^[+-]/, "");
-    const value = Number(name);
-    const resolved = Number.isFinite(value) ? value : variables[name];
-    if (resolved === undefined) {
-      throw new Error(`Unknown wardrobe recipe value: ${name}`);
-    }
-    return total + sign * resolved;
-  }, 0);
-}
-
-function makeWoodMaterial(finishId: WardrobeInput["finish"]): THREE.MeshStandardMaterial {
-  const finish = getFinishSpecification(finishId);
-  const lightWood = new THREE.Color(finish.lightWood ?? "#c89c69");
-  const darkWood = new THREE.Color(finish.darkWood ?? "#745238");
-  const grainScale = finish.grainScale ?? 8;
-  const glslColor = (color: THREE.Color) =>
-    `vec3(${color.r.toFixed(5)}, ${color.g.toFixed(5)}, ${color.b.toFixed(5)})`;
-  const material = new THREE.MeshStandardMaterial({
-    color: "#ffffff",
-    roughness: 0.62,
-  });
-
-  material.defines = { ...material.defines, USE_UV: "" };
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vWoodUv;")
-      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvWoodUv = vUv;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace(
-        "#include <common>",
-        `#include <common>
-        varying vec2 vWoodUv;
-
-        float woodHash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-        }
-
-        float woodNoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          return mix(
-            mix(woodHash(i), woodHash(i + vec2(1.0, 0.0)), f.x),
-            mix(woodHash(i + vec2(0.0, 1.0)), woodHash(i + vec2(1.0, 1.0)), f.x),
-            f.y
-          );
-        }`,
-      )
-      .replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-        vec2 grainUv = vWoodUv * vec2(${grainScale.toFixed(2)}, ${(grainScale * 0.22).toFixed(2)});
-        float warp = woodNoise(grainUv * 2.0) * 0.16;
-        float bandSignal = sin((grainUv.x + warp + woodNoise(grainUv * 0.55) * 0.09) * 15.0);
-        float pores = woodNoise(grainUv * 22.0) - 0.5;
-        float grain = clamp(0.66 + bandSignal * 0.14 + pores * 0.08, 0.0, 1.0);
-        diffuseColor.rgb = mix(${glslColor(darkWood)}, ${glslColor(lightWood)}, grain);`,
-      );
-  };
-  material.customProgramCacheKey = () =>
-    `formify-wood-${finish.lightWood}-${finish.darkWood}-${grainScale}`;
-
-  return material;
 }
 
 function DoorMirror({ width, height, depth, localX = 0, material }: { width: number; height: number; depth: number; localX?: number; material: THREE.Material }) {
@@ -120,7 +52,7 @@ function HingedDoor({
   hardwareMaterial,
 }: {
   side: "left" | "right";
-  position: Point;
+  position: Vector3Tuple;
   doorWidth: number;
   doorHeight: number;
   doorThickness: number;
@@ -234,25 +166,20 @@ function SlidingDoor({
 
 function DrawerStack({
   config,
+  layout,
   material,
   frontMaterial,
   hardwareMaterial,
-  bodyHeight,
-  innerWidth,
-  depth,
-  thickness,
 }: {
   config: WardrobeInput;
+  layout: WardrobeLayout;
   material: THREE.Material;
   frontMaterial: THREE.Material;
   hardwareMaterial: THREE.Material;
-  bodyHeight: number;
-  innerWidth: number;
-  depth: number;
-  thickness: number;
 }) {
   if (config.drawerCount === 0) return null;
 
+  const { bodyHeight, innerWidth, depth, thickness } = layout;
   const drawerSpec = WARDROBE_SPEC.geometry.drawer;
   const startRatio = config.drawerPosition === "middle"
     ? drawerSpec.middleRatio
@@ -288,75 +215,50 @@ export function WardrobeModel({
   config: WardrobeInput;
   doorsOpen: boolean;
 }) {
-  const width = centimeters(config.width);
-  const height = centimeters(config.height);
-  const depth = centimeters(config.depth);
   const geometry = WARDROBE_SPEC.geometry;
-  const thickness = centimeters(geometry.panelThicknessCm);
-  const shelfThickness = centimeters(geometry.shelfThicknessCm);
-  const doorThickness = centimeters(geometry.doorThicknessCm);
-  const innerWidth = width - thickness * 2;
-  const bodyHeight = height - thickness;
-  const shelfDepth = depth - thickness * 2 - 0.025;
-  const doorWidth = innerWidth / 2;
-  const hingedDoorWidth = (innerWidth - centimeters(geometry.doors.hingedGapCm)) / 2;
-  const doorHeight = height - thickness * 2;
+  // Only the dimensions affect the layout; typing a design name should not rebuild the geometry.
+  const layout = useMemo(
+    () => deriveLayout({ width: config.width, height: config.height, depth: config.depth }),
+    [config.width, config.height, config.depth],
+  );
+  const parts = useMemo(() => evaluateBoxParts(layout, config.interiorLayout), [layout, config.interiorLayout]);
+  const { width, height, depth, thickness, innerWidth, bodyHeight, doorThickness, doorHeight } = layout;
 
-  const variables = useMemo<Record<string, number>>(() => ({
-    zero: 0,
-    width,
-    height,
-    depth,
-    thickness,
-    halfWidth: width / 2,
-    halfHeight: height / 2,
-    halfDepth: depth / 2,
-    halfThickness: thickness / 2,
-    innerWidth,
-    bodyHeight,
-    shelfDepth,
-    shelfThickness,
-    shelfLowY: bodyHeight * geometry.shelfLowRatio,
-    shelfHighY: bodyHeight * geometry.shelfHighRatio,
-    shelfMiddleY: bodyHeight * geometry.shelfMiddleRatio,
-  }), [bodyHeight, depth, geometry, height, innerWidth, shelfDepth, shelfThickness, thickness, width]);
-
-  const woodMaterial = useMemo(() => makeWoodMaterial(config.finish), [config.finish]);
-  const doorFinish = WARDROBE_SPEC.materials.door;
-  const bodyMaterial = useMemo(() => {
-    const finish = getFinishSpecification(config.finish);
-    return finish.kind === "paint"
-      ? new THREE.MeshStandardMaterial({ color: finish.baseColor ?? "#cfc8ba", roughness: finish.roughness ?? 0.62 })
-      : woodMaterial;
-  }, [config.finish, woodMaterial]);
+  // Materials are created imperatively (not as JSX), so R3F does not dispose them for us.
+  // Each effect frees the previous GPU resources when its material is replaced or unmounted.
+  const bodyMaterial = useMemo(() => createWoodMaterial(getFinishSpecification(config.finish)), [config.finish]);
   const frontMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial({ ...doorFinish, color: config.accentColor }),
-    [config.accentColor, doorFinish],
+    () => new THREE.MeshStandardMaterial({ ...WARDROBE_SPEC.materials.door, color: config.accentColor }),
+    [config.accentColor],
   );
   const metalMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.metal), []);
   const hardwareMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.hardware), []);
-  const mirrorMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.mirror),
-    [],
-  );
-  const materials: Record<string, THREE.Material> = {
+  const mirrorMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.mirror), []);
+  useEffect(() => () => bodyMaterial.dispose(), [bodyMaterial]);
+  useEffect(() => () => frontMaterial.dispose(), [frontMaterial]);
+  useEffect(() => () => metalMaterial.dispose(), [metalMaterial]);
+  useEffect(() => () => hardwareMaterial.dispose(), [hardwareMaterial]);
+  useEffect(() => () => mirrorMaterial.dispose(), [mirrorMaterial]);
+
+  const materials: Record<MaterialSlot, THREE.Material> = {
     carcass: bodyMaterial,
     interior: bodyMaterial,
   };
   const leftMirror = config.mirror === "full" || config.mirror === "left";
   const rightMirror = config.mirror === "full" || config.mirror === "right";
   const railY = bodyHeight * (config.interiorLayout === "mixed" ? geometry.mixedRailRatio : geometry.hangingRailRatio);
+  const doorProps = {
+    doorHeight,
+    doorThickness,
+    doorsOpen,
+    frontMaterial,
+    mirrorMaterial,
+    hardwareMaterial,
+  };
 
   return (
     <group>
-      {WARDROBE_SPEC.boxParts
-        .filter((part) => !part.layouts || part.layouts.includes(config.interiorLayout))
-        .map((part) => box(
-          part.position.map((expression) => evaluateLinearExpression(expression, variables)) as Point,
-          part.size.map((expression) => evaluateLinearExpression(expression, variables)) as BoxSize,
-          materials[part.material],
-          part.id,
-        ))}
+      {parts.map((part) => box(part.position, part.size, materials[part.material], part.id))}
 
       {config.interiorLayout !== "shelves" && (
         <mesh position={[0, railY, 0]} rotation={[0, 0, Math.PI / 2]} material={metalMaterial} castShadow>
@@ -366,13 +268,10 @@ export function WardrobeModel({
 
       <DrawerStack
         config={config}
+        layout={layout}
         material={bodyMaterial}
         frontMaterial={frontMaterial}
         hardwareMaterial={hardwareMaterial}
-        bodyHeight={bodyHeight}
-        innerWidth={innerWidth}
-        depth={depth}
-        thickness={thickness}
       />
 
       {config.doorStyle === "hinged" ? (
@@ -380,55 +279,35 @@ export function WardrobeModel({
           <HingedDoor
             side="left"
             position={[-width / 2 + thickness, height / 2, depth / 2 + doorThickness / 2]}
-            doorWidth={hingedDoorWidth}
-            doorHeight={doorHeight}
-            doorThickness={doorThickness}
-            doorsOpen={doorsOpen}
+            doorWidth={layout.hingedDoorWidth}
             mirror={leftMirror}
-            frontMaterial={frontMaterial}
-            mirrorMaterial={mirrorMaterial}
-            hardwareMaterial={hardwareMaterial}
+            {...doorProps}
           />
           <HingedDoor
             side="right"
             position={[width / 2 - thickness, height / 2, depth / 2 + doorThickness / 2]}
-            doorWidth={hingedDoorWidth}
-            doorHeight={doorHeight}
-            doorThickness={doorThickness}
-            doorsOpen={doorsOpen}
+            doorWidth={layout.hingedDoorWidth}
             mirror={rightMirror}
-            frontMaterial={frontMaterial}
-            mirrorMaterial={mirrorMaterial}
-            hardwareMaterial={hardwareMaterial}
+            {...doorProps}
           />
         </>
       ) : (
         <>
           <SlidingDoor
             side="left"
-            doorWidth={doorWidth}
-            doorHeight={doorHeight}
-            doorThickness={doorThickness}
+            doorWidth={layout.slidingDoorWidth}
             panelThickness={thickness}
             depth={depth}
-            doorsOpen={doorsOpen}
             mirror={leftMirror}
-            frontMaterial={frontMaterial}
-            mirrorMaterial={mirrorMaterial}
-            hardwareMaterial={hardwareMaterial}
+            {...doorProps}
           />
           <SlidingDoor
             side="right"
-            doorWidth={doorWidth}
-            doorHeight={doorHeight}
-            doorThickness={doorThickness}
+            doorWidth={layout.slidingDoorWidth}
             panelThickness={thickness}
             depth={depth}
-            doorsOpen={doorsOpen}
             mirror={rightMirror}
-            frontMaterial={frontMaterial}
-            mirrorMaterial={mirrorMaterial}
-            hardwareMaterial={hardwareMaterial}
+            {...doorProps}
           />
         </>
       )}

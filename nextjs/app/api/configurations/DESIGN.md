@@ -2,16 +2,22 @@
 
 ## Contract
 
-All payloads and responses are JSON.
+All bodies are JSON. The client sends a `WardrobeInput` (the editable fields plus `version`); the server owns `id` and `updatedAt`.
 
-| Method | Path | Purpose | Success |
+| Method | Path | Success | Errors |
 |---|---|---|---|
-| `GET` | `/api/configurations` | List saved configurations, newest first | `200 { configurations: [...] }` |
-| `POST` | `/api/configurations` | Validate and save a new configuration | `201 { configuration: ... }` |
-| `DELETE` | `/api/configurations?id=...` | Delete a saved configuration | `200 { deleted: true }` |
+| `GET` | `/api/configurations` | `200 { configurations: WardrobeConfig[] }` newest first | `500` |
+| `POST` | `/api/configurations` | `201 { configuration }` | `400`, `500` |
+| `GET` | `/api/configurations/{id}` | `200 { configuration }` | `404`, `500` |
+| `PUT` | `/api/configurations/{id}` | `200 { configuration }` (full replacement, new `updatedAt`) | `400`, `404`, `500` |
+| `DELETE` | `/api/configurations/{id}` | `200 { deleted: true }` | `404`, `500` |
 
-The client sends the editable configuration fields; the server assigns identity and timestamps. Validation is performed server-side even though the UI constrains input, because HTTP requests are untrusted. Invalid payloads return `400`; deleting an unknown ID returns `404`. Unexpected storage failures remain server errors and are not represented as a successful empty list.
+Errors use `{ error: string }`. `400` means malformed JSON or a value outside the shared recipe's rules; `500` responses carry a generic message while the cause is logged on the server.
 
-## Why Route Handlers
+## Implementation
 
-In the App Router, `route.ts` exports functions named after HTTP methods. They provide a lightweight REST boundary without a separate Express server. The handler is deliberately thin: parse and validate, call the domain/storage function, serialize a response.
+- `route.ts` handles the collection; `[id]/route.ts` is a dynamic segment for one record (`params` is a `Promise` in Next.js 15+).
+- `http.ts` is a colocated helper (not an endpoint): JSON parsing, validation, and error responses shared by both files.
+- Handlers stay thin: parse → validate with `parseWardrobeInput` → call `lib/storage.ts` → map the result to a status code.
+- `parseWardrobeInput` returns a new object with only known fields, so extra properties in a request are never persisted.
+- `runtime = "nodejs"` is explicit because storage uses `node:fs`. `GET` handlers are dynamic by default since Next.js 15, so no caching configuration is needed.

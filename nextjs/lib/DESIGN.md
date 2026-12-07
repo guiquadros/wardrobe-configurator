@@ -1,13 +1,25 @@
-# Domain model and storage
+# Domain logic, recipe, API client, and storage
 
-## Domain model
+Everything here is plain TypeScript with no React; `storage.ts` is server-only.
 
-`lib/wardrobe.ts` exposes the canonical configuration type, validation, and the illustrative price function. The options, defaults, range constraints, finish parameters, and fixed mesh recipe originate in `../../shared/wardrobe-spec.json`. Keeping this knowledge outside React and Three.js prevents the API, controls, renderers, and Unity project from quietly adopting different rules.
+| File | Responsibility |
+|---|---|
+| `wardrobe.ts` | Types (`WardrobeInput`, `WardrobeConfig`), defaults, limits, `parseWardrobeInput`, `toWardrobeInput`, `isSameInput`, `estimatePrice` |
+| `recipe.ts` | `deriveLayout` (centimeters → meters and named variables), `evaluateLinearExpression`, `evaluateBoxParts` |
+| `configurationsClient.ts` | Browser `fetch` wrapper for the API: URLs, verbs, JSON, and `{ error }` messages |
+| `storage.ts` | JSON-file repository: list, get, create, update, delete |
 
-Dimensions are centimeters in saved data. Rendering converts to meters in one place. New saved records receive a UUID and timestamp on the server; clients do not get to choose a storage path or arbitrary ID.
+## Validation
 
-## Persistence
+JSON imports are typed with widened `string` values, so allowed values (finishes, door styles, …) are enforced at runtime. `parseWardrobeInput(unknown)` checks every field against the shared recipe and returns a *new* clean object or `null` ("parse, don't validate"). The same function validates API requests and records read from disk.
 
-`lib/storage.ts` implements the repository boundary over a JSON file in `data/`. The directory is created lazily and writes are serialized through a promise queue; each update is written to a temporary file and renamed over the store so readers do not observe a partially written document. Storage errors are allowed to reach the route handler rather than being disguised as empty success.
+## Recipe expressions
 
-This is suitable for a local prototype and one Node process. For multiple processes, serverless hosting, or durable production data, replace the repository implementation with SQLite/Postgres and preserve the route/domain contracts.
+`boxParts` positions and sizes are strings such as `"-halfWidth + halfThickness"`. The evaluator only supports names and numbers joined by `+`/`-`, and throws on unknown names. Unity has an equivalent C# evaluator.
+
+## Storage
+
+- `data/configurations.json` is created lazily. `FORMIFY_DATA_DIR` overrides the folder (used by the tests).
+- Writes are serialized through a promise queue (read-modify-write cannot interleave) and written to a temporary file that is renamed over the store, so readers never see a partial document.
+- Records from earlier prototype versions are migrated on read (`drawerPosition: "top"` → `"middle"`, `finish: "painted"` → default finish). An invalid record makes reads fail loudly instead of silently dropping data.
+- Suitable for one local Node process only. For multiple instances or serverless hosting, implement the same functions with SQLite/Postgres.

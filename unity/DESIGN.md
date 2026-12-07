@@ -1,21 +1,51 @@
-# Unity procedural material demo
+# Unity demo — design
 
-## Project shape
+A minimal Unity 6 (Built-in Render Pipeline) project. One scene, one bootstrap component, no imported models, textures, or third-party packages. It replicates the procedural wood material and the configurator using the shared recipe and the web API.
 
-This is a minimal Unity Built-in Render Pipeline project containing a scene, a runtime configurator, an orbit camera, and a custom ShaderLab shader. It intentionally has no imported furniture model, texture package, or third-party dependency.
+## Scripts
 
-## Runtime assembly
+| Folder / file | Responsibility |
+|---|---|
+| `Components/WardrobeDemoBootstrap.cs` | Composition root: loads the recipe, creates camera/lights/floor, rebuilds on change, draws the IMGUI panel, runs API coroutines |
+| `Components/WardrobeOrbitCamera.cs` | Right-drag orbit, scroll zoom, reset; offsets the view so the wardrobe is centered beside the panel |
+| `Wardrobe/WardrobeBuilder.cs` | Builds the hierarchy (panels, rail, drawers, doors, handles, mirrors); owns and destroys its materials |
+| `Wardrobe/WardrobeLayout.cs`, `RecipeExpression.cs` | Same layout derivation and `+`/`-` expression evaluator as `nextjs/lib/recipe.ts` |
+| `Wardrobe/SpecificationLoader.cs` | Loads `Resources/Formify/wardrobe-spec` and rejects incomplete recipes |
+| `Wardrobe/MaterialFactory.cs` | Wood and Standard materials from recipe values (roughness → smoothness) |
+| `Wardrobe/WardrobeConfiguration.cs` | Editable state; converts to/from API DTOs |
+| `Wardrobe/DoorMotion.cs` | Exponential damping of a door's rotation or position (same constant as the web) |
+| `Api/ConfigurationsApiClient.cs` | `UnityWebRequest` coroutines for list/create/update/delete; surfaces the API's `{ error }` message |
+| `DTO/` | `JsonUtility` models for the recipe and the API (field names must match the JSON keys) |
 
-When the demo scene starts, `WardrobeDemoBootstrap` loads `Resources/Formify/wardrobe-spec.json`, which is a symbolic link to `../../shared/wardrobe-spec.json`. It evaluates the same box-part expressions used by the web model and builds Unity primitive cubes for side panels, top, base, back, shelves, drawers, and doors. It then assigns the selected shared finish parameters to `Formify/Procedural Wood`.
+Runtime scripts compile into the `WardrobeConfigurator` assembly (`Assets/Scripts/WardrobeConfigurator.asmdef`) so the test assemblies can reference them.
 
-The Unity preview also requests `GET http://localhost:3000/api/configurations` on startup and offers a refresh button. Each returned saved design uses the same versioned configuration fields as the web UI; selecting one applies its dimensions, finish, doors, interior, and drawers to the runtime model. The web and Unity finish selectors currently expose Oak and Walnut; the shared recipe and renderers also support Paint for configurations that already contain that finish.
+## Runtime flow
 
-The saved-design controls are grouped under **Your design**, with separate **Load** and **Save** boxes. Load contains the refresh button, API status, and selectable saved-design rows showing each design's name, dimensions, and drawer count. Save contains the design-name field and **Save Current Design** button. Saving sends the same `WardrobeInput` JSON shape with `POST /api/configurations`, so a design saved in Unity appears in the web saved-design list and vice versa. Start the Next.js app on port 3000 to use this bridge. The API URL is serialized on the scene's bootstrap component so it can be changed for another host. Changing drawer count opens the doors when they are closed and keeps them open when they are already open.
+1. `Start` loads `Resources/Formify/wardrobe-spec` (symbolic link to `shared/wardrobe-spec.json`) and deserializes it with `JsonUtility`.
+2. Any structural change calls `WardrobeBuilder.Build`, which destroys the previous hierarchy and materials, then creates cube/cylinder/sphere primitives whose local scale is the part size in meters. Rebuilding is cheap for ~30 primitives and keeps the code stateless.
+3. Hinged doors are children of an empty pivot on the hinge edge; sliding doors move their own transform. `Update` ticks every `DoorMotion`.
+4. The panel talks to `http://localhost:3000/api/configurations` (serialized on the component). Saved designs can be loaded, updated, and deleted; a design saved in Unity appears in the browser and vice versa.
 
-The runtime panel exposes dimensions, finishes, hinged/sliding doors, interior layout, drawers, mirrors, and complete door opening. Door colors are selected directly from the swatches without a separate paint toggle. Door colors use a shared matte standard material, and mirrors use a neutral, softly polished standard material. Sliding mirrors stay visible on their selected side, handles sit outside the mirror area, and open panels overlap the cabinet edge slightly to avoid a visible gap. Hinged door panels are children of a hinge `Transform`, so their animated local rotation happens around the correct outer edge. The camera component provides right-mouse orbit and scroll-wheel zoom. This makes the Unity sample a small working configurator rather than a static material display.
+Unity is left-handed and Three.js right-handed. The port mirrors X (the camera looks from +Z, where screen-right is world -X), so the viewer's left door is built at +X.
+
+IMGUI (`OnGUI`) keeps the demo self-contained (no Canvas, EventSystem, or UI assets). A production app would use UI Toolkit or uGUI.
 
 ## Procedural shader
 
-`Assets/Shaders/ProceduralWood.shader` is a Built-in Render Pipeline vertex/fragment shader. It transforms mesh UVs, adds a small pseudo-noise distortion, and uses a periodic function to form grain bands between two color uniforms. It also passes a world-space normal to the fragment stage and applies ambient plus directional lighting, so the material responds to the demo light. The wood is calculated in the fragment shader rather than sampled from an image. The same visual idea is implemented in the web GLSL shader, with platform-appropriate shader APIs.
+`Assets/Shaders/ProceduralWood.shader` (`Formify/Procedural Wood`) is a ShaderLab file with one `ForwardBase` pass written in HLSL (`CGPROGRAM`):
 
-Open the project folder in Unity, open `Assets/Scenes/WardrobeWoodDemo.unity`, and press Play. The scene and source files can also be inspected without Unity installed.
+- **Vertex:** object → clip space, world normal and position, UV pass-through.
+- **Fragment:** the same grain formula as the web GLSL (scaled UV, value-noise warp, sine bands, pore noise, `lerp(dark, light, grain)`), multiplied by a simple Lambert term from the main directional light plus spherical-harmonics ambient.
+
+It does not receive shadows or additional lights; the web version uses Three.js's physically based lighting, so colors match but pixels do not.
+
+## Tests
+
+Unity Test Framework, in two assemblies under `Assets/Tests/`:
+
+| Assembly | Tests | Needs the server |
+|---|---|---|
+| `WardrobeConfigurator.Tests.EditMode` | `RecipeExpressionTests` (evaluator), `WardrobeSpecificationTests` (recipe sanity, layout math, every box part inside the carcass for all layouts and dimension extremes), `ApiContractTests` (DTO ↔ API JSON shapes) | No |
+| `WardrobeConfigurator.Tests.PlayMode` | `ConfigurationsApiIntegrationTests`: create/list/update/delete through `ConfigurationsApiClient`, newest-first ordering, 404 for unknown IDs, 400 for values outside the recipe rules | Yes (`npm run dev`) |
+
+Integration tests run in Play Mode because Edit Mode `[UnityTest]`s support only a limited set of yield instructions, while the client waits on `UnityWebRequest` operations. They call `Assert.Ignore` when the API is unreachable, read the URL from `FORMIFY_API_URL` (default `http://localhost:3000/api/configurations`), and delete every design they create.

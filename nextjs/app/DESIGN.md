@@ -1,17 +1,9 @@
-# Next.js application
+# App Router
 
-## Responsibility
+- `layout.tsx` — HTML shell, metadata, global CSS. Server Component.
+- `page.tsx` — the `/` page. Renders `ConfiguratorLoader`.
+- `api/configurations/` — the REST endpoints (see its `DESIGN.md`).
 
-The App Router owns page composition and the server API. `app/page.tsx` renders the client configurator; `app/layout.tsx` provides global metadata, fonts, and CSS. Interactive state stays on the client because sliders, controls, and the live 3D view need immediate feedback.
+## Server/client boundary
 
-## Rendering boundary
-
-The page imports the configurator with `next/dynamic` and disables server-side rendering for the WebGL canvas. This prevents browser-only WebGL/DOM APIs from being evaluated during server rendering while preserving a normal Next.js page shell.
-
-## API routes
-
-`app/api/configurations/route.ts` exposes `GET`, `POST`, and `DELETE`. Route handlers are the modern App Router equivalent of API Routes: each HTTP method is an exported function receiving a `Request` and returning a `Response`/`NextResponse`. They validate input before calling the storage layer and use status codes to distinguish bad input and missing records.
-
-## Local development
-
-Run `npm install`, then `npm run dev`; open `http://localhost:3000`. Data is created under `data/configurations.json` the first time a configuration is saved. The local JSON store is intentionally simple; see the root design for its deployment limitations.
+Files under `app/` are Server Components by default: they render on the server and ship no component JavaScript. The configurator needs browser-only features (state, events, `fetch` from the UI, WebGL), so `components/ConfiguratorLoader.tsx` is a Client Component (`"use client"`) that loads `Configurator` with `next/dynamic` and `ssr: false`. That keeps WebGL/`window` code out of server rendering while the page shell still renders normally, and it shows a loading screen while the 3D bundle downloads.

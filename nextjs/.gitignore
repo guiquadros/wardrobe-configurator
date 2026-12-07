@@ -9,6 +9,9 @@ dist/
 # local configuration data
 /data/
 
+# test coverage report
+/coverage/
+
 # local environment
 .env
 .env.*
