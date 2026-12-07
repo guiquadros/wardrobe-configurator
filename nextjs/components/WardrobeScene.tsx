@@ -42,15 +42,15 @@ export function WardrobeScene({
       }}
     >
       <color attach="background" args={["#e9e5dd"]} />
-      <ambientLight intensity={1.35} />
+      <ambientLight intensity={0.7} />
       <directionalLight
         position={[-3, 6, 5]}
-        intensity={3}
+        intensity={1.7}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
       />
-      <directionalLight position={[4, 3, -4]} intensity={1.2} />
+      <directionalLight position={[4, 3, -4]} intensity={0.55} />
       <group position={[0, 0, 0]}>
         <WardrobeModel config={config} doorsOpen={doorsOpen} />
       </group>

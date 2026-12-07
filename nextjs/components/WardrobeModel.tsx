@@ -12,48 +12,6 @@ import {
 type BoxSize = [number, number, number];
 type Point = [number, number, number];
 
-const WOOD_VERTEX_SHADER = `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-
-const WOOD_FRAGMENT_SHADER = `
-  uniform vec3 uLightWood;
-  uniform vec3 uDarkWood;
-  uniform float uScale;
-  varying vec2 vUv;
-
-  float hash(vec2 p) {
-    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-  }
-
-  float noise(vec2 p) {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(
-      mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
-      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x),
-      f.y
-    );
-  }
-
-  void main() {
-    vec2 grainUv = vUv * vec2(uScale, uScale * 0.22);
-    float warp = noise(grainUv * 2.0) * 0.16;
-    float bandSignal = sin((grainUv.x + warp + noise(grainUv * 0.55) * 0.09) * 15.0);
-    float pores = noise(grainUv * 22.0) - 0.5;
-    float grain = clamp(0.66 + bandSignal * 0.14 + pores * 0.08, 0.0, 1.0);
-    vec3 wood = mix(uDarkWood, uLightWood, grain);
-    gl_FragColor = vec4(wood, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }
-`;
-
 function box(
   position: Point,
   size: BoxSize,
@@ -86,17 +44,59 @@ function evaluateLinearExpression(expression: string, variables: Record<string, 
   }, 0);
 }
 
-function makeWoodMaterial(finishId: WardrobeInput["finish"]): THREE.ShaderMaterial {
+function makeWoodMaterial(finishId: WardrobeInput["finish"]): THREE.MeshStandardMaterial {
   const finish = getFinishSpecification(finishId);
-  return new THREE.ShaderMaterial({
-    uniforms: {
-      uLightWood: { value: new THREE.Color(finish.lightWood ?? "#c89c69") },
-      uDarkWood: { value: new THREE.Color(finish.darkWood ?? "#745238") },
-      uScale: { value: finish.grainScale ?? 8 },
-    },
-    vertexShader: WOOD_VERTEX_SHADER,
-    fragmentShader: WOOD_FRAGMENT_SHADER,
+  const lightWood = new THREE.Color(finish.lightWood ?? "#c89c69");
+  const darkWood = new THREE.Color(finish.darkWood ?? "#745238");
+  const grainScale = finish.grainScale ?? 8;
+  const glslColor = (color: THREE.Color) =>
+    `vec3(${color.r.toFixed(5)}, ${color.g.toFixed(5)}, ${color.b.toFixed(5)})`;
+  const material = new THREE.MeshStandardMaterial({
+    color: "#ffffff",
+    roughness: 0.62,
   });
+
+  material.defines = { ...material.defines, USE_UV: "" };
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec2 vWoodUv;")
+      .replace("#include <uv_vertex>", "#include <uv_vertex>\nvWoodUv = vUv;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <common>",
+        `#include <common>
+        varying vec2 vWoodUv;
+
+        float woodHash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
+        float woodNoise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(woodHash(i), woodHash(i + vec2(1.0, 0.0)), f.x),
+            mix(woodHash(i + vec2(0.0, 1.0)), woodHash(i + vec2(1.0, 1.0)), f.x),
+            f.y
+          );
+        }`,
+      )
+      .replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+        vec2 grainUv = vWoodUv * vec2(${grainScale.toFixed(2)}, ${(grainScale * 0.22).toFixed(2)});
+        float warp = woodNoise(grainUv * 2.0) * 0.16;
+        float bandSignal = sin((grainUv.x + warp + woodNoise(grainUv * 0.55) * 0.09) * 15.0);
+        float pores = woodNoise(grainUv * 22.0) - 0.5;
+        float grain = clamp(0.66 + bandSignal * 0.14 + pores * 0.08, 0.0, 1.0);
+        diffuseColor.rgb = mix(${glslColor(darkWood)}, ${glslColor(lightWood)}, grain);`,
+      );
+  };
+  material.customProgramCacheKey = () =>
+    `formify-wood-${finish.lightWood}-${finish.darkWood}-${grainScale}`;
+
+  return material;
 }
 
 function DoorMirror({ width, height, depth, localX = 0, material }: { width: number; height: number; depth: number; localX?: number; material: THREE.Material }) {

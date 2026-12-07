@@ -14,6 +14,6 @@ React Three Fiber (R3F) is a React renderer for Three.js: JSX nodes such as `<me
 
 ## Shader
 
-The wood finish is a Three.js `ShaderMaterial`, with a vertex shader forwarding UV coordinates and a fragment shader creating distorted sinusoidal grain bands. Uniforms supply the two wood colors and a small scale variation. The shader is procedural: it computes every pixel, so it needs no downloaded texture assets. The other finish choices use `MeshStandardMaterial`.
+The wood finish keeps its procedural distorted sinusoidal grain, injected into a `MeshStandardMaterial` so the grain receives scene lighting and the wardrobe panels cast and receive scene shadows. The shared finish recipe supplies its two wood colors and grain scale. The other finish choices also use `MeshStandardMaterial`.
 
-The GLSL is intentionally small enough to inspect. It is not a physically accurate timber simulation; it demonstrates coordinate mapping, shader uniforms, noise, and the GPU fragment pipeline. The shared recipe supplies the finish colors and grain scale, so the web shader and Unity shader start from the same material values even though their shader host languages differ.
+The GLSL is intentionally small enough to inspect. It is not a physically accurate timber simulation; it demonstrates coordinate mapping, noise, and the GPU fragment pipeline while leaving surface lighting to Three.js. The shared recipe supplies the finish colors and grain scale, so the web shader and Unity shader start from the same material values even though their shader host languages differ.
