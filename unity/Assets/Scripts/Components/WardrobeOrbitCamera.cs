@@ -2,18 +2,26 @@ using UnityEngine;
 
 namespace WardrobeConfigurator.Components
 {
+    [RequireComponent(typeof(Camera))]
     public sealed class WardrobeOrbitCamera : MonoBehaviour
     {
         // Matches the front-right, lightly elevated editorial angle used by the web preview.
-        // ApplyTransform orbits from -Z, so 216° places this camera at +X / +Z.
+        // A more frontal angle keeps both doors at similar apparent widths.
         private const float defaultDistance = 6.35f;
-        private const float defaultYaw = 216f;
+        private const float defaultYaw = 198f;
         private const float defaultPitch = 12f;
 
         private float _distance = defaultDistance;
+        private float _horizontalOffsetRatio;
         private float _pitch = defaultPitch;
         private float _yaw = defaultYaw;
         private Vector3 _target;
+        private Camera _camera;
+
+        private void Awake()
+        {
+            _camera = GetComponent<Camera>();
+        }
 
         private void LateUpdate()
         {
@@ -24,7 +32,10 @@ namespace WardrobeConfigurator.Components
             }
 
             var scroll = Input.GetAxis("Mouse ScrollWheel");
-            if (Mathf.Abs(scroll) > 0.001f) _distance = Mathf.Clamp(_distance - scroll * 1.25f, 2.2f, 8f);
+            if (Mathf.Abs(scroll) > 0.001f)
+            {
+                _distance = Mathf.Clamp(_distance - scroll * 1.25f, 2.2f, 8f);
+            }
 
             ApplyTransform();
         }
@@ -32,6 +43,12 @@ namespace WardrobeConfigurator.Components
         public void SetTarget(Vector3 value)
         {
             _target = value;
+            ApplyTransform();
+        }
+
+        public void SetViewportHorizontalOffsetRatio(float value)
+        {
+            _horizontalOffsetRatio = value;
             ApplyTransform();
         }
 
@@ -46,8 +63,11 @@ namespace WardrobeConfigurator.Components
         private void ApplyTransform()
         {
             var rotation = Quaternion.Euler(_pitch, _yaw, 0f);
-            transform.position = _target + rotation * new Vector3(0f, 0f, -_distance);
-            transform.LookAt(_target);
+            var viewHeight = 2f * _distance * Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad);
+            var horizontalOffset = _horizontalOffsetRatio * Screen.width * viewHeight / Mathf.Max(1f, Screen.height);
+            var lookTarget = _target - rotation * Vector3.right * horizontalOffset;
+            transform.position = lookTarget + rotation * new Vector3(0f, 0f, -_distance);
+            transform.LookAt(lookTarget);
         }
     }
 }

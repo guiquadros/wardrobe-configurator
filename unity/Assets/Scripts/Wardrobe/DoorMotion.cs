@@ -19,7 +19,10 @@ namespace WardrobeConfigurator.Wardrobe
             _closedRotation = target.localRotation;
             _openRotation = openRotation;
             _damping = damping;
-            if (startOpen) target.localRotation = openRotation;
+            if (startOpen)
+            {
+                target.localRotation = openRotation;
+            }
         }
 
         private DoorMotion(Transform target, Vector3 openPosition, float damping, bool startOpen)
@@ -29,7 +32,10 @@ namespace WardrobeConfigurator.Wardrobe
             _closedPosition = target.localPosition;
             _openPosition = openPosition;
             _damping = damping;
-            if (startOpen) target.localPosition = openPosition;
+            if (startOpen)
+            {
+                target.localPosition = openPosition;
+            }
         }
 
         public static DoorMotion ForRotation(Transform target, Quaternion openRotation, float damping,
@@ -47,11 +53,15 @@ namespace WardrobeConfigurator.Wardrobe
         {
             var blend = 1f - Mathf.Exp(-_damping * deltaTime);
             if (_animateRotation)
+            {
                 _target.localRotation =
                     Quaternion.Slerp(_target.localRotation, open ? _openRotation : _closedRotation, blend);
+            }
             else
+            {
                 _target.localPosition =
                     Vector3.Lerp(_target.localPosition, open ? _openPosition : _closedPosition, blend);
+            }
         }
     }
 }
