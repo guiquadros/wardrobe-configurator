@@ -150,7 +150,15 @@ function HingedDoor({
   return (
     <group ref={group} position={position}>
       {box([localX, 0, 0], [doorWidth, doorHeight, doorThickness], frontMaterial)}
-      {mirror && <DoorMirror width={doorWidth} height={doorHeight} depth={doorThickness} localX={localX} material={mirrorMaterial} />}
+      {mirror && (
+        <DoorMirror
+          width={doorWidth}
+          height={doorHeight}
+          depth={doorThickness}
+          localX={localX + direction * doorWidth * WARDROBE_SPEC.geometry.doors.mirrorOffsetRatio}
+          material={mirrorMaterial}
+        />
+      )}
       <mesh position={[handleX, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
         <sphereGeometry args={[0.018, 12, 8]} />
       </mesh>
@@ -186,12 +194,14 @@ function SlidingDoor({
   const group = useRef<THREE.Group>(null);
   const direction = side === "left" ? -1 : 1;
   const closedX = direction * doorWidth * WARDROBE_SPEC.geometry.doors.slidingClosedRatio;
+  const panelWidth = doorWidth * 1.08;
+  const sideOverlap = 0.02;
   const openDistance = Math.min(
     doorWidth * WARDROBE_SPEC.geometry.doors.slidingOpenRatio,
-    doorWidth + panelThickness + doorWidth * 0.54,
+    doorWidth + panelThickness + panelWidth / 2 - sideOverlap,
   );
   const openX = direction * openDistance;
-  const zOffset = side === "left" ? 0 : doorThickness;
+  const zOffset = side === "left" ? doorThickness : 0;
 
   useFrame((_, delta) => {
     if (!group.current) return;
@@ -205,9 +215,17 @@ function SlidingDoor({
 
   return (
     <group ref={group} position={[closedX, doorHeight / 2 + WARDROBE_SPEC.geometry.panelThicknessCm / 100, depth / 2 + doorThickness / 2 + zOffset]}>
-      {box([0, 0, 0], [doorWidth * 1.08, doorHeight, doorThickness], frontMaterial)}
-      {mirror && <DoorMirror width={doorWidth * 1.08} height={doorHeight} depth={doorThickness} localX={direction * doorWidth * 0.08} material={mirrorMaterial} />}
-      <mesh position={[direction * doorWidth * 0.43, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
+      {box([0, 0, 0], [panelWidth, doorHeight, doorThickness], frontMaterial)}
+      {mirror && (
+        <DoorMirror
+          width={panelWidth}
+          height={doorHeight}
+          depth={doorThickness}
+          localX={direction * doorWidth * (0.08 + WARDROBE_SPEC.geometry.doors.mirrorOffsetRatio)}
+          material={mirrorMaterial}
+        />
+      )}
+      <mesh position={[direction * doorWidth * 0.505, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
         <boxGeometry args={[0.014, 0.09, 0.018]} />
       </mesh>
     </group>
@@ -304,6 +322,7 @@ export function WardrobeModel({
   }), [bodyHeight, depth, geometry, height, innerWidth, shelfDepth, shelfThickness, thickness, width]);
 
   const woodMaterial = useMemo(() => makeWoodMaterial(config.finish), [config.finish]);
+  const doorFinish = WARDROBE_SPEC.materials.door;
   const bodyMaterial = useMemo(() => {
     const finish = getFinishSpecification(config.finish);
     return finish.kind === "paint"
@@ -311,12 +330,15 @@ export function WardrobeModel({
       : woodMaterial;
   }, [config.finish, woodMaterial]);
   const frontMaterial = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: config.accentColor, roughness: 0.5 }),
-    [config.accentColor],
+    () => new THREE.MeshStandardMaterial({ ...doorFinish, color: config.accentColor }),
+    [config.accentColor, doorFinish],
   );
   const metalMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.metal), []);
   const hardwareMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.hardware), []);
-  const mirrorMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.mirror), []);
+  const mirrorMaterial = useMemo(
+    () => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.mirror),
+    [],
+  );
   const materials: Record<string, THREE.Material> = {
     carcass: bodyMaterial,
     interior: bodyMaterial,

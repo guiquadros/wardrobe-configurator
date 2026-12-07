@@ -22,7 +22,7 @@ Controls stay usable at narrow viewport sizes; the preview remains the primary f
 
 The wardrobe is assembled from box meshes rather than an imported model. Dimensions are in centimeters in the domain model and converted to Three.js world units (meters) at the rendering boundary. The carcass consists of two sides, top, bottom, and back. Interior shelves, hanging rail, drawers, drawer fronts, and doors are independently generated from the same configuration. The fixed panels are declared once in `../shared/wardrobe-spec.json` as symbolic box recipes; Three.js evaluates that blueprint into its native `BoxGeometry` objects.
 
-The custom GLSL shader produces a procedural wood grain from UV coordinates and shader noise; no image texture or downloaded model is required. Other finishes use Three.js standard materials. Mirror surfaces use a reflective-looking, tinted material as a lightweight visual proxy, not a real-time reflection pass.
+The custom GLSL shader produces a procedural wood grain from UV coordinates and shader noise; no image texture or downloaded model is required. Other finishes use Three.js standard materials. Door colors use a shared matte standard material, and mirrors use a neutral, softly polished standard material. Mirrors are a lightweight visual proxy, not real-time reflections.
 
 ## Configuration model
 

@@ -454,11 +454,9 @@ namespace WardrobeConfigurator.Components
 
             _wardrobeRoot = new GameObject("Procedural wardrobe").transform;
             var bodyMaterial = CreateBodyMaterial();
-            var frontMaterial = CreateStandardMaterial(new MaterialSpecification
-            {
-                Color = _configuration.AccentColor,
-                Roughness = 0.5f
-            });
+            var doorFinish = _specification.Materials.Door;
+            doorFinish.Color = _configuration.AccentColor;
+            var frontMaterial = CreateStandardMaterial(doorFinish);
             var metalMaterial = CreateStandardMaterial(_specification.Materials.Metal);
             var hardwareMaterial = CreateStandardMaterial(_specification.Materials.Hardware);
             var mirrorMaterial = CreateStandardMaterial(_specification.Materials.Mirror);
@@ -687,7 +685,9 @@ namespace WardrobeConfigurator.Components
             {
                 // The hinge is the pivot, not the door centre. Keep the mirror in the
                 // same local X position as its panel so it swings with that panel.
-                CreatePart(pivot, doorName + " mirror", new Vector3(localDoorX, 0f, doorThickness / 2f + 0.017f),
+                var mirrorX = localDoorX +
+                              direction * doorWidth * _specification.Geometry.Doors.MirrorOffsetRatio;
+                CreatePart(pivot, doorName + " mirror", new Vector3(mirrorX, 0f, doorThickness / 2f + 0.017f),
                     new Vector3(doorWidth * _specification.Geometry.Doors.MirrorWidthRatio,
                         doorHeight * 0.82f, 0.012f), mirrorMaterial);
             }
@@ -715,9 +715,11 @@ namespace WardrobeConfigurator.Components
             Material handleMaterial)
         {
             var closedX = direction * doorWidth * _specification.Geometry.Doors.SlidingClosedRatio;
+            var panelWidth = doorWidth * 1.08f;
+            const float sideOverlap = 0.02f;
             var openDistance = Mathf.Min(
                 doorWidth * _specification.Geometry.Doors.SlidingOpenRatio,
-                doorWidth + panelThickness + doorWidth * 0.54f);
+                doorWidth + panelThickness + panelWidth / 2f - sideOverlap);
             var openedX = direction * openDistance;
             var zOffset = direction < 0 ? 0f : doorThickness;
             var door = new GameObject(doorName).transform;
@@ -726,18 +728,20 @@ namespace WardrobeConfigurator.Components
                 doorHeight / 2f + Centimeters(_specification.Geometry.PanelThicknessCm),
                 depth / 2f + doorThickness / 2f + zOffset);
             CreatePart(door, doorName + " panel", Vector3.zero,
-                new Vector3(doorWidth * 1.08f, doorHeight, doorThickness),
+                new Vector3(panelWidth, doorHeight, doorThickness),
                 frontMaterial);
             if (hasMirror)
             {
                 CreatePart(door, doorName + " mirror",
-                    new Vector3(direction * doorWidth * 0.08f, 0f, doorThickness / 2f + 0.017f),
-                    new Vector3(doorWidth * 1.08f * _specification.Geometry.Doors.MirrorWidthRatio,
+                    new Vector3(
+                        direction * doorWidth * (0.08f + _specification.Geometry.Doors.MirrorOffsetRatio),
+                        0f, doorThickness / 2f + 0.017f),
+                    new Vector3(panelWidth * _specification.Geometry.Doors.MirrorWidthRatio,
                         doorHeight * 0.82f, 0.012f), mirrorMaterial);
             }
 
             CreatePart(door, doorName + " handle",
-                new Vector3(direction * doorWidth * 0.43f, 0f, doorThickness / 2f + 0.025f),
+                new Vector3(direction * doorWidth * 0.505f, 0f, doorThickness / 2f + 0.025f),
                 new Vector3(0.014f, 0.09f, 0.018f), handleMaterial);
             _doorMotions.Add(DoorMotion.ForPosition(door,
                 new Vector3(openedX, door.localPosition.y, door.localPosition.z),

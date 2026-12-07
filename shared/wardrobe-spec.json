@@ -57,9 +57,10 @@
     "drawerPositions": ["bottom", "middle"]
   },
   "materials": {
+    "door": { "color": "#e9e3d8", "metalness": 0, "roughness": 0.68 },
     "metal": { "color": "#847766", "metalness": 0.65, "roughness": 0.28 },
     "hardware": { "color": "#d6b66f", "metalness": 0.82, "roughness": 0.23 },
-    "mirror": { "color": "#a9c2c0", "metalness": 0.78, "roughness": 0.16 },
+    "mirror": { "color": "#858d8d", "metalness": 0.12, "roughness": 0.14 },
     "floor": { "color": "#e9e5dd", "roughness": 0.92 }
   },
   "geometry": {
@@ -85,7 +86,8 @@
     "doors": {
       "hingedOpenDegrees": 115,
       "hingedGapCm": 0.6,
-      "mirrorWidthRatio": 0.72,
+      "mirrorWidthRatio": 0.62,
+      "mirrorOffsetRatio": 0.05,
       "slidingClosedRatio": 0.43,
       "slidingOpenRatio": 1.62,
       "openDamping": 8

@@ -7,6 +7,9 @@ namespace WardrobeConfigurator.DTO
     public sealed class MaterialSet
     {
         [SerializeField]
+        private MaterialSpecification door;
+
+        [SerializeField]
         private MaterialSpecification metal;
 
         [SerializeField]
@@ -17,6 +20,12 @@ namespace WardrobeConfigurator.DTO
 
         [SerializeField]
         private MaterialSpecification floor;
+
+        public MaterialSpecification Door
+        {
+            get => door;
+            set => door = value;
+        }
 
         public MaterialSpecification Metal
         {

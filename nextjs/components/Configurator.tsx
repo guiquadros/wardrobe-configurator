@@ -283,6 +283,7 @@ export function Configurator() {
                       key={color.value}
                       className={`color-swatch ${config.accentColor === color.value ? "is-selected" : ""}`}
                       style={{ backgroundColor: color.value }}
+                      title={color.name}
                       onClick={() => update("accentColor", color.value)}
                       aria-label={color.name}
                       aria-pressed={config.accentColor === color.value}
