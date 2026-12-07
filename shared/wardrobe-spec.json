@@ -22,7 +22,7 @@
   "finishes": [
     {
       "id": "oak",
-      "label": "Natural oak",
+      "label": "Oak",
       "kind": "wood",
       "lightWood": "#c89c69",
       "darkWood": "#745238",
@@ -30,7 +30,7 @@
     },
     {
       "id": "walnut",
-      "label": "Smoked walnut",
+      "label": "Walnut",
       "kind": "wood",
       "lightWood": "#926342",
       "darkWood": "#38251d",
@@ -38,7 +38,7 @@
     },
     {
       "id": "painted",
-      "label": "Colour study",
+      "label": "Paint",
       "kind": "paint",
       "baseColor": "#cfc8ba",
       "roughness": 0.62
@@ -54,7 +54,7 @@
     "doorStyles": ["hinged", "sliding"],
     "mirrors": ["none", "full", "left", "right"],
     "interiorLayouts": ["hanging", "shelves", "mixed"],
-    "drawerPositions": ["bottom", "middle", "top"]
+    "drawerPositions": ["bottom", "middle"]
   },
   "materials": {
     "metal": { "color": "#847766", "metalness": 0.65, "roughness": 0.28 },
@@ -75,7 +75,6 @@
     "drawer": {
       "bottomRatio": 0.1,
       "middleRatio": 0.38,
-      "topRatio": 0.66,
       "heightRatio": 0.085,
       "maxHeightCm": 14.5,
       "minimumDepthCm": 24,
@@ -86,6 +85,7 @@
     "doors": {
       "hingedOpenDegrees": 115,
       "hingedGapCm": 0.6,
+      "mirrorWidthRatio": 0.72,
       "slidingClosedRatio": 0.43,
       "slidingOpenRatio": 1.6,
       "openDamping": 8

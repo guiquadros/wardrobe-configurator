@@ -107,6 +107,11 @@ namespace WardrobeConfigurator.Components
                     fontSize = 24,
                     fontStyle = FontStyle.Bold
                 };
+                var titleColor = new Color(0.18f, 0.15f, 0.12f);
+                _configuratorTitleStyle.normal.textColor = titleColor;
+                _configuratorTitleStyle.hover.textColor = titleColor;
+                _configuratorTitleStyle.active.textColor = titleColor;
+                _configuratorTitleStyle.focused.textColor = titleColor;
             }
 
             var originalSkin = GUI.skin;
@@ -116,7 +121,7 @@ namespace WardrobeConfigurator.Components
             _orbitCamera?.SetViewportHorizontalOffsetRatio(GetConfiguratorHorizontalOffsetRatio());
             var panelHeight = Screen.height - 32f;
             var panelRect = new Rect(16f, 16f, panelWidth, panelHeight);
-            GUI.Box(panelRect, GUIContent.none, GUI.skin.window);
+            GUI.Box(panelRect, GUIContent.none, GUI.skin.box);
             GUI.Label(new Rect(panelRect.x + 10f, panelRect.y + 4f, panelRect.width - 20f, 34f),
                 "Wardrobe configurator", _configuratorTitleStyle);
             GUILayout.BeginArea(new Rect(panelRect.x + 12f, panelRect.y + 42f, panelRect.width - 24f,
@@ -125,8 +130,8 @@ namespace WardrobeConfigurator.Components
                 _configuratorScroll,
                 false,
                 true,
-                GUILayout.ExpandWidth(true),
-                GUILayout.ExpandHeight(true));
+                GUILayout.Width(panelWidth - 24f),
+                GUILayout.Height(panelHeight - 54f));
             GUILayout.Label("Shared recipe v" + _specification.SchemaVersion + " · " + _specification.Unit);
             GUILayout.Space(6f);
 
@@ -148,6 +153,11 @@ namespace WardrobeConfigurator.Components
             GUILayout.BeginHorizontal();
             foreach (var finish in _specification.Finishes)
             {
+                if (finish.Id == "painted")
+                {
+                    continue;
+                }
+
                 if (GUILayout.Toggle(_configuration.Finish == finish.Id, finish.Label, GUI.skin.button))
                 {
                     SetFinish(finish.Id);
@@ -156,25 +166,29 @@ namespace WardrobeConfigurator.Components
 
             GUILayout.EndHorizontal();
 
-            if (FindFinish(_configuration.Finish).Kind == "paint")
+            GUILayout.Space(8f);
+            GUILayout.Label("Door Color");
+            if (GUILayout.Toggle(_configuration.Finish == "painted", "Paint", GUI.skin.button))
             {
-                GUILayout.Label("Front colour");
-                GUILayout.BeginHorizontal();
-                foreach (var color in _specification.AccentColors)
-                {
-                    var previousBackgroundColor = GUI.backgroundColor;
-                    GUI.backgroundColor = ParseColor(color.Value);
-                    if (GUILayout.Toggle(_configuration.AccentColor == color.Value, color.Name, GUI.skin.button,
-                            GUILayout.MinWidth(72f), GUILayout.Height(38f)))
-                    {
-                        SetAccentColor(color.Value);
-                    }
+                SetFinish("painted");
+            }
 
-                    GUI.backgroundColor = previousBackgroundColor;
+            GUILayout.Label("Color");
+            GUILayout.BeginHorizontal();
+            foreach (var color in _specification.AccentColors)
+            {
+                var previousBackgroundColor = GUI.backgroundColor;
+                GUI.backgroundColor = ParseColor(color.Value);
+                if (GUILayout.Toggle(_configuration.AccentColor == color.Value, color.Name, GUI.skin.button,
+                        GUILayout.MinWidth(72f), GUILayout.Height(38f)))
+                {
+                    SetAccentColor(color.Value);
                 }
 
-                GUILayout.EndHorizontal();
+                GUI.backgroundColor = previousBackgroundColor;
             }
+
+            GUILayout.EndHorizontal();
 
             GUILayout.Space(8f);
             GUILayout.Label("Doors");
@@ -224,6 +238,7 @@ namespace WardrobeConfigurator.Components
                 RebuildWardrobe(true);
             }
 
+            GUILayout.Label("Drawer position");
             var wasGuiEnabled = GUI.enabled;
             GUI.enabled = wasGuiEnabled && _configuration.DrawerCount > 0;
             GUILayout.BeginHorizontal();
@@ -239,13 +254,6 @@ namespace WardrobeConfigurator.Components
                     GUI.skin.button))
             {
                 SetDrawerPosition("middle");
-            }
-
-            if (GUILayout.Button(
-                    _configuration.DrawerPosition == "top" ? "Top (selected)" : "Top",
-                    GUI.skin.button))
-            {
-                SetDrawerPosition("top");
             }
 
             GUILayout.EndHorizontal();
@@ -282,11 +290,12 @@ namespace WardrobeConfigurator.Components
 
             GUILayout.Space(8f);
             GUILayout.Label("Mirror");
+            GUILayout.Label("Mirror placement");
             GUILayout.BeginHorizontal();
             DrawMirrorButton("none", "None");
-            DrawMirrorButton("left", "Left");
-            DrawMirrorButton("right", "Right");
-            DrawMirrorButton("full", "Both");
+            DrawMirrorButton("full", "Both doors");
+            DrawMirrorButton("left", "Left door");
+            DrawMirrorButton("right", "Right door");
             GUILayout.EndHorizontal();
 
             if (GUILayout.Button("Reset camera (R)"))
@@ -314,8 +323,8 @@ namespace WardrobeConfigurator.Components
             skin.horizontalSlider.fixedHeight = 30f;
             skin.horizontalSliderThumb.fixedWidth = 22f;
             skin.horizontalSliderThumb.fixedHeight = 34f;
-            skin.verticalScrollbar.fixedWidth = 22f;
-            skin.verticalScrollbarThumb.fixedHeight = 42f;
+            skin.verticalScrollbar.fixedWidth = 16f;
+            skin.verticalScrollbarThumb.fixedHeight = 0f;
             return skin;
         }
 
@@ -499,8 +508,7 @@ namespace WardrobeConfigurator.Components
                     Centimeters(geometry.RailRadiusCm), metalMaterial);
             }
 
-            BuildDrawers(bodyMaterial, frontMaterial, hardwareMaterial, bodyHeight, innerWidth, depth, thickness,
-                shelfThickness);
+            BuildDrawers(bodyMaterial, frontMaterial, hardwareMaterial, bodyHeight, innerWidth, depth, thickness);
 
             var leftMirror = _configuration.Mirror == "full" || _configuration.Mirror == "right";
             var rightMirror = _configuration.Mirror == "full" || _configuration.Mirror == "left";
@@ -602,7 +610,8 @@ namespace WardrobeConfigurator.Components
             _configuration.Mirror = saved.Mirror;
             _configuration.InteriorLayout = saved.InteriorLayout;
             _configuration.DrawerCount = saved.DrawerCount;
-            _configuration.DrawerPosition = saved.DrawerPosition;
+            _configuration.DrawerPosition =
+                saved.DrawerPosition == "middle" || saved.DrawerPosition == "top" ? "middle" : "bottom";
             _configuration.Name = saved.Name;
             RebuildWardrobe();
         }
@@ -632,7 +641,7 @@ namespace WardrobeConfigurator.Components
         }
 
         private void BuildDrawers(Material bodyMaterial, Material frontMaterial, Material handleMaterial,
-            float bodyHeight, float innerWidth, float depth, float thickness, float shelfThickness)
+            float bodyHeight, float innerWidth, float depth, float thickness)
         {
             if (_configuration.DrawerCount == 0)
             {
@@ -642,32 +651,15 @@ namespace WardrobeConfigurator.Components
             var drawer = _specification.Geometry.Drawer;
             var startRatio = _configuration.DrawerPosition == "middle"
                 ? drawer.MiddleRatio
-                : _configuration.DrawerPosition == "top"
-                    ? drawer.TopRatio
-                    : drawer.BottomRatio;
+                : drawer.BottomRatio;
             var drawerHeight = Mathf.Min(Centimeters(drawer.MaxHeightCm), bodyHeight * drawer.HeightRatio);
-            var drawerStackHeight = drawerHeight * _configuration.DrawerCount;
-            var maximumDrawerBottom = bodyHeight - drawerStackHeight;
-            if (_configuration.InteriorLayout != "hanging")
-            {
-                var shelfBottom = bodyHeight * _specification.Geometry.ShelfHighRatio - shelfThickness / 2f;
-                maximumDrawerBottom = Mathf.Min(maximumDrawerBottom,
-                    shelfBottom - Centimeters(1f) - drawerStackHeight);
-            }
-
-            var drawerStartY = bodyHeight * startRatio;
-            if (_configuration.DrawerPosition == "top")
-            {
-                drawerStartY = Mathf.Max(0f, Mathf.Min(drawerStartY, maximumDrawerBottom));
-            }
-
             var drawerDepth = Mathf.Max(Centimeters(drawer.MinimumDepthCm), depth - thickness * 2f - 0.12f);
             var drawerWidth = innerWidth * 0.94f;
             var frontZ = depth / 2f - thickness - Centimeters(drawer.FrontInsetCm);
 
             for (var index = 0; index < _configuration.DrawerCount; index++)
             {
-                var y = drawerStartY + drawerHeight * index;
+                var y = bodyHeight * startRatio + drawerHeight * index;
                 var drawerRoot = new GameObject("Drawer " + (index + 1)).transform;
                 drawerRoot.SetParent(_wardrobeRoot, false);
                 drawerRoot.localPosition = new Vector3(0f, y, 0f);
@@ -698,7 +690,8 @@ namespace WardrobeConfigurator.Components
                 // The hinge is the pivot, not the door centre. Keep the mirror in the
                 // same local X position as its panel so it swings with that panel.
                 CreatePart(pivot, doorName + " mirror", new Vector3(localDoorX, 0f, doorThickness / 2f + 0.017f),
-                    new Vector3(doorWidth * 0.86f, doorHeight * 0.82f, 0.012f), mirrorMaterial);
+                    new Vector3(doorWidth * _specification.Geometry.Doors.MirrorWidthRatio,
+                        doorHeight * 0.82f, 0.012f), mirrorMaterial);
             }
 
             var handleX = direction < 0 ? doorWidth - 0.055f : -doorWidth + 0.055f;
@@ -727,11 +720,12 @@ namespace WardrobeConfigurator.Components
             if (hasMirror)
             {
                 CreatePart(door, doorName + " mirror", new Vector3(0f, 0f, doorThickness / 2f + 0.017f),
-                    new Vector3(doorWidth * 1.08f * 0.86f, doorHeight * 0.82f, 0.012f), mirrorMaterial);
+                    new Vector3(doorWidth * 1.08f * _specification.Geometry.Doors.MirrorWidthRatio,
+                        doorHeight * 0.82f, 0.012f), mirrorMaterial);
             }
 
             CreatePart(door, doorName + " handle",
-                new Vector3(-direction * doorWidth * 0.43f, 0f, doorThickness / 2f + 0.025f),
+                new Vector3(direction * doorWidth * 0.43f, 0f, doorThickness / 2f + 0.025f),
                 new Vector3(0.014f, 0.09f, 0.018f), handleMaterial);
             _doorMotions.Add(DoorMotion.ForPosition(door,
                 new Vector3(openedX, door.localPosition.y, door.localPosition.z),

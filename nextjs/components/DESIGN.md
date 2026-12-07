@@ -4,7 +4,7 @@
 
 `Configurator` is the client-side composition root. It owns the current `WardrobeConfig`, transient door-open state, loading/saving feedback, and the list of saved configurations. Reusable controls emit typed updates; they do not talk to the API or rebuild geometry themselves. A single config state object keeps the UI and renderer synchronized.
 
-The panel separates dimension, finish, door, and interior controls. Native inputs are used where they provide good keyboard/accessibility behavior. Color swatches have text labels and selected state; save/load controls expose progress and errors.
+The panel separates dimensions, material finish, door color, door, mirror, and interior controls. Native inputs are used where they provide good keyboard/accessibility behavior. Color swatches have text labels and selected state; save/load controls expose progress and errors. The Unity and web configurators use matching labels and drawer-position choices.
 
 ## Three.js scene
 

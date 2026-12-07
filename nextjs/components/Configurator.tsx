@@ -194,7 +194,7 @@ export function Configurator() {
             />
             <div className="canvas-note"><span className="drag-icon">↗</span> DRAG TO EXPLORE</div>
             <div className="canvas-index"><span>01</span> / 01</div>
-            <div className="material-chip"><span className={`finish-dot finish-${config.finish}`} /> {config.finish === "oak" ? "NATURAL OAK" : config.finish === "walnut" ? "SMOKED WALNUT" : "COLOUR STUDY"}</div>
+            <div className="material-chip"><span className={`finish-dot finish-${config.finish}`} /> {config.finish === "oak" ? "OAK" : config.finish === "walnut" ? "WALNUT" : "PAINT"}</div>
             <div className="canvas-tools" aria-label="Preview camera controls">
               <button
                 type="button"
@@ -255,9 +255,9 @@ export function Configurator() {
             </section>
 
             <section className="control-section">
-              <div className="section-heading"><span className="section-number">02</span><h3>Finish & details</h3></div>
+              <div className="section-heading"><span className="section-number">02</span><h3>Finish</h3></div>
               <div className="choice-row" role="group" aria-label="Wardrobe finish">
-                {(["oak", "walnut", "painted"] as const).map((finish) => (
+                {(["oak", "walnut"] as const).map((finish) => (
                   <button
                     className={`finish-option ${config.finish === finish ? "is-selected" : ""}`}
                     key={finish}
@@ -266,13 +266,28 @@ export function Configurator() {
                     aria-pressed={config.finish === finish}
                   >
                     <span className={`finish-swatch finish-${finish}`} />
-                    <span>{finish === "oak" ? "Oak" : finish === "walnut" ? "Walnut" : "Paint"}</span>
+                    <span>{finish === "oak" ? "Oak" : "Walnut"}</span>
                   </button>
                 ))}
               </div>
+            </section>
+
+            <section className="control-section">
+              <div className="section-heading"><span className="section-number">03</span><h3>Door Color</h3></div>
+              <div className="choice-row" role="group" aria-label="Door color finish">
+                <button
+                  className={`finish-option ${config.finish === "painted" ? "is-selected" : ""}`}
+                  type="button"
+                  onClick={() => update("finish", "painted")}
+                  aria-pressed={config.finish === "painted"}
+                >
+                  <span className="finish-swatch finish-painted" />
+                  <span>Paint</span>
+                </button>
+              </div>
               <div className="color-row">
-                <span className="color-label">Front colour</span>
-                <div className="swatches" role="group" aria-label="Front color">
+                <span className="color-label">Color</span>
+                <div className="swatches" role="group" aria-label="Door color">
                   {ACCENT_COLORS.map((color) => (
                     <button
                       type="button"
@@ -289,41 +304,46 @@ export function Configurator() {
             </section>
 
             <section className="control-section">
-              <div className="section-heading"><span className="section-number">03</span><h3>Doors & mirror</h3></div>
+              <div className="section-heading"><span className="section-number">04</span><h3>Doors</h3></div>
               <div className="segmented-control" role="group" aria-label="Door style">
                 <button type="button" className={config.doorStyle === "hinged" ? "active" : ""} onClick={() => update("doorStyle", "hinged")} aria-pressed={config.doorStyle === "hinged"}>Hinged</button>
                 <button type="button" className={config.doorStyle === "sliding" ? "active" : ""} onClick={() => update("doorStyle", "sliding")} aria-pressed={config.doorStyle === "sliding"}>Sliding</button>
               </div>
-              <div className="select-line">
-                <label htmlFor="mirror-select">Mirror placement</label>
-                <select id="mirror-select" value={config.mirror} onChange={(event) => update("mirror", event.target.value as WardrobeInput["mirror"])}>
-                  <option value="none">No mirror</option>
-                  <option value="full">Full-length, both doors</option>
-                  <option value="left">Left door</option>
-                  <option value="right">Right door</option>
-                </select>
-              </div>
               <button className={`preview-toggle ${doorsOpen ? "is-open" : ""}`} type="button" onClick={toggleDoors}>
-                <span className="toggle-symbol">{doorsOpen ? "−" : "+"}</span>{doorsOpen ? "Close doors in preview" : "Open doors fully — reveal interior"}
+                <span className="toggle-symbol">{doorsOpen ? "−" : "+"}</span>
+                {doorsOpen ? "Close doors" : "Open doors fully"}
                 <span className="toggle-arrow">↗</span>
               </button>
             </section>
 
             <section className="control-section">
-              <div className="section-heading"><span className="section-number">04</span><h3>Inside your wardrobe</h3></div>
+              <div className="section-heading"><span className="section-number">05</span><h3>Mirror</h3></div>
+              <div className="select-line">
+                <label htmlFor="mirror-select">Mirror placement</label>
+                <select id="mirror-select" value={config.mirror} onChange={(event) => update("mirror", event.target.value as WardrobeInput["mirror"])}>
+                  <option value="none">None</option>
+                  <option value="full">Both doors</option>
+                  <option value="left">Left door</option>
+                  <option value="right">Right door</option>
+                </select>
+              </div>
+            </section>
+
+            <section className="control-section">
+              <div className="section-heading"><span className="section-number">06</span><h3>Interior</h3></div>
               <div className="select-line">
                 <label htmlFor="layout-select">Interior layout</label>
                 <select id="layout-select" value={config.interiorLayout} onChange={(event) => update("interiorLayout", event.target.value as WardrobeInput["interiorLayout"])}>
-                  <option value="mixed">A little of both</option>
-                  <option value="hanging">Long hanging</option>
-                  <option value="shelves">Open shelving</option>
+                  <option value="hanging">Hanging</option>
+                  <option value="mixed">Mixed</option>
+                  <option value="shelves">Shelves</option>
                 </select>
               </div>
               <div className="drawer-row">
-                <label htmlFor="drawer-count">Drawers</label>
+                <label htmlFor="drawer-count">Drawers: {config.drawerCount}</label>
                 <div className="stepper">
                   <button type="button" aria-label="Remove a drawer" onClick={() => updateDrawerCount(Math.max(0, config.drawerCount - 1))}>−</button>
-                  <output id="drawer-count">{config.drawerCount}</output>
+                  <output id="drawer-count" aria-label="Drawer count">{config.drawerCount}</output>
                   <button type="button" aria-label="Add a drawer" onClick={() => updateDrawerCount(Math.min(4, config.drawerCount + 1))}>+</button>
                 </div>
               </div>
@@ -331,16 +351,15 @@ export function Configurator() {
                 <div className="select-line drawer-position">
                   <label htmlFor="drawer-position">Drawer position</label>
                   <select id="drawer-position" value={config.drawerPosition} onChange={(event) => update("drawerPosition", event.target.value as WardrobeInput["drawerPosition"])}>
-                    <option value="bottom">Lower third</option>
+                    <option value="bottom">Bottom</option>
                     <option value="middle">Middle</option>
-                    <option value="top">Upper third</option>
                   </select>
                 </div>
               )}
             </section>
 
             <section className="control-section save-section">
-              <div className="section-heading"><span className="section-number">05</span><h3>Save your design</h3></div>
+              <div className="section-heading"><span className="section-number">07</span><h3>Save your design</h3></div>
               <label className="name-field" htmlFor="design-name">Give it a name</label>
               <input className="text-input" id="design-name" maxLength={48} value={config.name} onChange={(event) => update("name", event.target.value)} />
               <div className="saved-select-row">

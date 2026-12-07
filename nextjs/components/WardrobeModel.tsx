@@ -100,7 +100,11 @@ function makeWoodMaterial(finishId: WardrobeInput["finish"]): THREE.MeshStandard
 }
 
 function DoorMirror({ width, height, depth, localX = 0, material }: { width: number; height: number; depth: number; localX?: number; material: THREE.Material }) {
-  return box([localX, 0, depth / 2 + 0.017], [width * 0.86, height * 0.82, 0.012], material);
+  return box(
+    [localX, 0, depth / 2 + 0.017],
+    [width * WARDROBE_SPEC.geometry.doors.mirrorWidthRatio, height * 0.82, 0.012],
+    material,
+  );
 }
 
 function HingedDoor({
@@ -197,7 +201,7 @@ function SlidingDoor({
     <group ref={group} position={[closedX, doorHeight / 2 + WARDROBE_SPEC.geometry.panelThicknessCm / 100, depth / 2 + doorThickness / 2 + zOffset]}>
       {box([0, 0, 0], [doorWidth * 1.08, doorHeight, doorThickness], frontMaterial)}
       {mirror && <DoorMirror width={doorWidth * 1.08} height={doorHeight} depth={doorThickness} material={mirrorMaterial} />}
-      <mesh position={[-direction * doorWidth * 0.43, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
+      <mesh position={[direction * doorWidth * 0.43, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
         <boxGeometry args={[0.014, 0.09, 0.018]} />
       </mesh>
     </group>
@@ -228,23 +232,9 @@ function DrawerStack({
   const drawerSpec = WARDROBE_SPEC.geometry.drawer;
   const startRatio = config.drawerPosition === "middle"
     ? drawerSpec.middleRatio
-    : config.drawerPosition === "top"
-      ? drawerSpec.topRatio
-      : drawerSpec.bottomRatio;
+    : drawerSpec.bottomRatio;
   const drawerHeight = Math.min(centimeters(drawerSpec.maxHeightCm), bodyHeight * drawerSpec.heightRatio);
-  const drawerStackHeight = drawerHeight * config.drawerCount;
-  const maximumDrawerBottom = Math.min(
-    bodyHeight - drawerStackHeight,
-    config.interiorLayout === "hanging"
-      ? bodyHeight - drawerStackHeight
-      : bodyHeight * WARDROBE_SPEC.geometry.shelfHighRatio
-        - centimeters(WARDROBE_SPEC.geometry.shelfThicknessCm) / 2
-        - centimeters(1)
-        - drawerStackHeight,
-  );
-  const drawerStartY = config.drawerPosition === "top"
-    ? Math.max(0, Math.min(bodyHeight * startRatio, maximumDrawerBottom))
-    : bodyHeight * startRatio;
+  const drawerStartY = bodyHeight * startRatio;
   const drawerDepth = Math.max(centimeters(drawerSpec.minimumDepthCm), depth - thickness * 2 - 0.12);
   const drawerWidth = innerWidth * 0.94;
   const frontZ = depth / 2 - thickness - centimeters(drawerSpec.frontInsetCm);

@@ -25,7 +25,20 @@ async function readAll(): Promise<WardrobeConfig[]> {
     throw new Error("Configuration store must contain a JSON array.");
   }
 
-  for (const record of parsed) {
+  const normalized = parsed.map((record: unknown) => {
+    if (
+      typeof record === "object" &&
+      record !== null &&
+      "drawerPosition" in record &&
+      record.drawerPosition === "top"
+    ) {
+      return { ...record, drawerPosition: "middle" };
+    }
+
+    return record;
+  });
+
+  for (const record of normalized) {
     if (
       typeof record !== "object" ||
       record === null ||
@@ -36,7 +49,7 @@ async function readAll(): Promise<WardrobeConfig[]> {
       throw new Error("Configuration store contains an invalid record.");
     }
   }
-  return parsed as WardrobeConfig[];
+  return normalized as WardrobeConfig[];
 }
 
 function serializeWrite<T>(operation: () => Promise<T>): Promise<T> {

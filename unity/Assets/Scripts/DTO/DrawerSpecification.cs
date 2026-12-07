@@ -13,9 +13,6 @@ namespace WardrobeConfigurator.DTO
         private float middleRatio;
 
         [SerializeField]
-        private float topRatio;
-
-        [SerializeField]
         private float heightRatio;
 
         [SerializeField]
@@ -43,12 +40,6 @@ namespace WardrobeConfigurator.DTO
         {
             get => middleRatio;
             set => middleRatio = value;
-        }
-
-        public float TopRatio
-        {
-            get => topRatio;
-            set => topRatio = value;
         }
 
         public float HeightRatio

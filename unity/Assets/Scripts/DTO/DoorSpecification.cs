@@ -13,6 +13,9 @@ namespace WardrobeConfigurator.DTO
         private float hingedGapCm;
 
         [SerializeField]
+        private float mirrorWidthRatio;
+
+        [SerializeField]
         private float slidingClosedRatio;
 
         [SerializeField]
@@ -31,6 +34,12 @@ namespace WardrobeConfigurator.DTO
         {
             get => hingedGapCm;
             set => hingedGapCm = value;
+        }
+
+        public float MirrorWidthRatio
+        {
+            get => mirrorWidthRatio;
+            set => mirrorWidthRatio = value;
         }
 
         public float SlidingClosedRatio
