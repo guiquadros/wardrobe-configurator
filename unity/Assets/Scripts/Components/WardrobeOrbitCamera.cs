@@ -5,10 +5,9 @@ namespace WardrobeConfigurator.Components
     [RequireComponent(typeof(Camera))]
     public sealed class WardrobeOrbitCamera : MonoBehaviour
     {
-        // Matches the front-right, lightly elevated editorial angle used by the web preview.
-        // A more frontal angle keeps both doors at similar apparent widths.
+        // The oblique angle exposes sliding-door edges even when the doors are closed.
         private const float defaultDistance = 5.5f;
-        private const float defaultYaw = 175f;
+        private const float defaultYaw = 155f;
         private const float defaultPitch = 2.25f;
 
         private float _distance = defaultDistance;
