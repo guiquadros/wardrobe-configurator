@@ -1,3 +1,6 @@
-These classes are used to transfer data between the Unity application and the backend API. They are serialized to and from JSON using Unity's built-in JsonUtility class.
+This folder contains JSON models for two boundaries:
 
-JsonUtility uses field names as JSON keys; keep DTO fields aligned with the shared JSON contract.
+- `ConfigurationRequest`, `SavedConfiguration`, and `SavedConfigurationList` map requests and responses for the backend API.
+- The specification classes map the shared `wardrobe-spec.json` recipe loaded by the Unity scene.
+
+Unity's built-in `JsonUtility` serializes and deserializes these models. It uses serialized field names as JSON keys, so keep each model's fields aligned with the corresponding API payload or recipe structure.

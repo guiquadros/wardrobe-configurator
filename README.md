@@ -29,7 +29,7 @@ npm start
 
 ## Prototype features
 
-- Resize a mesh-built wardrobe and select oak, walnut, or painted finishes.
+- Resize a mesh-built wardrobe and select oak or walnut finishes. The shared recipe and renderers also support a painted finish for configurations that contain it, although neither app currently offers it in the finish selector.
 - Pick a front color, hinged/sliding doors, mirror placement, interior layout, drawer count, and drawer position.
 - Orbit the preview, fully open/close doors to inspect the interior, and view an updating illustrative estimate.
 - Save, load, list, and delete configurations through Next.js API Route Handlers.
