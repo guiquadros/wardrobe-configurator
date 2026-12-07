@@ -58,6 +58,7 @@
   },
   "materials": {
     "metal": { "color": "#847766", "metalness": 0.65, "roughness": 0.28 },
+    "hardware": { "color": "#d6b66f", "metalness": 0.82, "roughness": 0.23 },
     "mirror": { "color": "#a9c2c0", "metalness": 0.78, "roughness": 0.16 },
     "floor": { "color": "#e9e5dd", "roughness": 0.92 }
   },
@@ -84,6 +85,7 @@
     },
     "doors": {
       "hingedOpenDegrees": 115,
+      "hingedGapCm": 0.6,
       "slidingClosedRatio": 0.43,
       "slidingOpenRatio": 1.6,
       "openDamping": 8

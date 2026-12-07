@@ -22,6 +22,9 @@ namespace WardrobeConfigurator.DTO
         private FinishSpecification[] finishes;
 
         [SerializeField]
+        private AccentColorSpecification[] accentColors;
+
+        [SerializeField]
         private MaterialSet materials;
 
         [SerializeField]
@@ -58,6 +61,12 @@ namespace WardrobeConfigurator.DTO
         {
             get => finishes;
             set => finishes = value;
+        }
+
+        public AccentColorSpecification[] AccentColors
+        {
+            get => accentColors;
+            set => accentColors = value;
         }
 
         public MaterialSet Materials

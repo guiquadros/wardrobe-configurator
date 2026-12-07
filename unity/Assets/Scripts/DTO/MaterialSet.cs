@@ -10,6 +10,9 @@ namespace WardrobeConfigurator.DTO
         private MaterialSpecification metal;
 
         [SerializeField]
+        private MaterialSpecification hardware;
+
+        [SerializeField]
         private MaterialSpecification mirror;
 
         [SerializeField]
@@ -19,6 +22,12 @@ namespace WardrobeConfigurator.DTO
         {
             get => metal;
             set => metal = value;
+        }
+
+        public MaterialSpecification Hardware
+        {
+            get => hardware;
+            set => hardware = value;
         }
 
         public MaterialSpecification Mirror

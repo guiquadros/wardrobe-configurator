@@ -113,7 +113,7 @@ function HingedDoor({
   mirror,
   frontMaterial,
   mirrorMaterial,
-  metalMaterial,
+  hardwareMaterial,
 }: {
   side: "left" | "right";
   position: Point;
@@ -124,7 +124,7 @@ function HingedDoor({
   mirror: boolean;
   frontMaterial: THREE.Material;
   mirrorMaterial: THREE.Material;
-  metalMaterial: THREE.Material;
+  hardwareMaterial: THREE.Material;
 }) {
   const group = useRef<THREE.Group>(null);
   const direction = side === "left" ? -1 : 1;
@@ -147,7 +147,7 @@ function HingedDoor({
     <group ref={group} position={position}>
       {box([localX, 0, 0], [doorWidth, doorHeight, doorThickness], frontMaterial)}
       {mirror && <DoorMirror width={doorWidth} height={doorHeight} depth={doorThickness} localX={localX} material={mirrorMaterial} />}
-      <mesh position={[handleX, 0, doorThickness / 2 + 0.025]} material={metalMaterial} castShadow>
+      <mesh position={[handleX, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
         <sphereGeometry args={[0.018, 12, 8]} />
       </mesh>
     </group>
@@ -164,7 +164,7 @@ function SlidingDoor({
   mirror,
   frontMaterial,
   mirrorMaterial,
-  metalMaterial,
+  hardwareMaterial,
 }: {
   side: "left" | "right";
   doorWidth: number;
@@ -175,7 +175,7 @@ function SlidingDoor({
   mirror: boolean;
   frontMaterial: THREE.Material;
   mirrorMaterial: THREE.Material;
-  metalMaterial: THREE.Material;
+  hardwareMaterial: THREE.Material;
 }) {
   const group = useRef<THREE.Group>(null);
   const direction = side === "left" ? -1 : 1;
@@ -197,7 +197,7 @@ function SlidingDoor({
     <group ref={group} position={[closedX, doorHeight / 2 + WARDROBE_SPEC.geometry.panelThicknessCm / 100, depth / 2 + doorThickness / 2 + zOffset]}>
       {box([0, 0, 0], [doorWidth * 1.08, doorHeight, doorThickness], frontMaterial)}
       {mirror && <DoorMirror width={doorWidth * 1.08} height={doorHeight} depth={doorThickness} material={mirrorMaterial} />}
-      <mesh position={[-direction * doorWidth * 0.43, 0, doorThickness / 2 + 0.025]} material={metalMaterial} castShadow>
+      <mesh position={[-direction * doorWidth * 0.43, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
         <boxGeometry args={[0.014, 0.09, 0.018]} />
       </mesh>
     </group>
@@ -208,7 +208,7 @@ function DrawerStack({
   config,
   material,
   frontMaterial,
-  metalMaterial,
+  hardwareMaterial,
   bodyHeight,
   innerWidth,
   depth,
@@ -217,7 +217,7 @@ function DrawerStack({
   config: WardrobeInput;
   material: THREE.Material;
   frontMaterial: THREE.Material;
-  metalMaterial: THREE.Material;
+  hardwareMaterial: THREE.Material;
   bodyHeight: number;
   innerWidth: number;
   depth: number;
@@ -232,6 +232,19 @@ function DrawerStack({
       ? drawerSpec.topRatio
       : drawerSpec.bottomRatio;
   const drawerHeight = Math.min(centimeters(drawerSpec.maxHeightCm), bodyHeight * drawerSpec.heightRatio);
+  const drawerStackHeight = drawerHeight * config.drawerCount;
+  const maximumDrawerBottom = Math.min(
+    bodyHeight - drawerStackHeight,
+    config.interiorLayout === "hanging"
+      ? bodyHeight - drawerStackHeight
+      : bodyHeight * WARDROBE_SPEC.geometry.shelfHighRatio
+        - centimeters(WARDROBE_SPEC.geometry.shelfThicknessCm) / 2
+        - centimeters(1)
+        - drawerStackHeight,
+  );
+  const drawerStartY = config.drawerPosition === "top"
+    ? Math.max(0, Math.min(bodyHeight * startRatio, maximumDrawerBottom))
+    : bodyHeight * startRatio;
   const drawerDepth = Math.max(centimeters(drawerSpec.minimumDepthCm), depth - thickness * 2 - 0.12);
   const drawerWidth = innerWidth * 0.94;
   const frontZ = depth / 2 - thickness - centimeters(drawerSpec.frontInsetCm);
@@ -239,12 +252,12 @@ function DrawerStack({
   return (
     <group>
       {Array.from({ length: config.drawerCount }, (_, index) => {
-        const y = Math.min(bodyHeight * startRatio + drawerHeight * index, bodyHeight - drawerHeight * 1.2);
+        const y = drawerStartY + drawerHeight * index;
         return (
           <group key={index} position={[0, y, 0]}>
             {box([0, drawerHeight / 2, 0], [drawerWidth * 0.96, drawerHeight, drawerDepth], material)}
             {box([0, drawerHeight / 2, frontZ], [drawerWidth, drawerHeight * 0.94, centimeters(drawerSpec.frontThicknessCm)], frontMaterial)}
-            <mesh position={[0, drawerHeight / 2, frontZ + 0.018]} material={metalMaterial} castShadow>
+            <mesh position={[0, drawerHeight / 2, frontZ + 0.018]} material={hardwareMaterial} castShadow>
               <sphereGeometry args={[centimeters(drawerSpec.handleRadiusCm), 12, 8]} />
             </mesh>
           </group>
@@ -272,6 +285,7 @@ export function WardrobeModel({
   const bodyHeight = height - thickness;
   const shelfDepth = depth - thickness * 2 - 0.025;
   const doorWidth = innerWidth / 2;
+  const hingedDoorWidth = (innerWidth - centimeters(geometry.doors.hingedGapCm)) / 2;
   const doorHeight = height - thickness * 2;
 
   const variables = useMemo<Record<string, number>>(() => ({
@@ -305,6 +319,7 @@ export function WardrobeModel({
     [config.accentColor],
   );
   const metalMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.metal), []);
+  const hardwareMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.hardware), []);
   const mirrorMaterial = useMemo(() => new THREE.MeshStandardMaterial(WARDROBE_SPEC.materials.mirror), []);
   const materials: Record<string, THREE.Material> = {
     carcass: bodyMaterial,
@@ -335,7 +350,7 @@ export function WardrobeModel({
         config={config}
         material={bodyMaterial}
         frontMaterial={frontMaterial}
-        metalMaterial={metalMaterial}
+        hardwareMaterial={hardwareMaterial}
         bodyHeight={bodyHeight}
         innerWidth={innerWidth}
         depth={depth}
@@ -347,32 +362,32 @@ export function WardrobeModel({
           <HingedDoor
             side="left"
             position={[-width / 2 + thickness, height / 2, depth / 2 + doorThickness / 2]}
-            doorWidth={doorWidth}
+            doorWidth={hingedDoorWidth}
             doorHeight={doorHeight}
             doorThickness={doorThickness}
             doorsOpen={doorsOpen}
             mirror={leftMirror}
             frontMaterial={frontMaterial}
             mirrorMaterial={mirrorMaterial}
-            metalMaterial={metalMaterial}
+            hardwareMaterial={hardwareMaterial}
           />
           <HingedDoor
             side="right"
             position={[width / 2 - thickness, height / 2, depth / 2 + doorThickness / 2]}
-            doorWidth={doorWidth}
+            doorWidth={hingedDoorWidth}
             doorHeight={doorHeight}
             doorThickness={doorThickness}
             doorsOpen={doorsOpen}
             mirror={rightMirror}
             frontMaterial={frontMaterial}
             mirrorMaterial={mirrorMaterial}
-            metalMaterial={metalMaterial}
+            hardwareMaterial={hardwareMaterial}
           />
         </>
       ) : (
         <>
-          <SlidingDoor side="left" doorWidth={doorWidth} doorHeight={doorHeight} doorThickness={doorThickness} depth={depth} doorsOpen={doorsOpen} mirror={leftMirror} frontMaterial={frontMaterial} mirrorMaterial={mirrorMaterial} metalMaterial={metalMaterial} />
-          <SlidingDoor side="right" doorWidth={doorWidth} doorHeight={doorHeight} doorThickness={doorThickness} depth={depth} doorsOpen={doorsOpen} mirror={rightMirror} frontMaterial={frontMaterial} mirrorMaterial={mirrorMaterial} metalMaterial={metalMaterial} />
+          <SlidingDoor side="left" doorWidth={doorWidth} doorHeight={doorHeight} doorThickness={doorThickness} depth={depth} doorsOpen={doorsOpen} mirror={leftMirror} frontMaterial={frontMaterial} mirrorMaterial={mirrorMaterial} hardwareMaterial={hardwareMaterial} />
+          <SlidingDoor side="right" doorWidth={doorWidth} doorHeight={doorHeight} doorThickness={doorThickness} depth={depth} doorsOpen={doorsOpen} mirror={rightMirror} frontMaterial={frontMaterial} mirrorMaterial={mirrorMaterial} hardwareMaterial={hardwareMaterial} />
         </>
       )}
     </group>
