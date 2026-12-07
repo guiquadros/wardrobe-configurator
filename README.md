@@ -76,6 +76,21 @@ All runtime packages are on their latest stable release. Three development tools
 | `vitest`, `@vitest/coverage-v8` | 5.1.2 | Latest |
 | `@types/node` | 22.x | Matches the oldest supported runtime (`engines.node >=22.12`: the oldest maintained Node.js LTS, at the minor version Vitest requires), so the editor does not offer APIs that are missing on that version |
 
+## Unity: pipeline and input choices
+
+The Unity demo uses the **Built-in Render Pipeline** and the **legacy Input Manager**. Unity Hub flags the Built-in pipeline as deprecated; that deprecation arrived in Unity 6.5. Most of this project was developed on Unity 6.3 LTS, where Built-in is fully supported, and moved to 6.6 only near the end, so a migration was not needed to deliver it.
+
+Both were deliberate choices for a small, self-contained demo. The Built-in vertex/fragment shader mirrors the web GLSL almost line for line, which makes the "same material in two engines" comparison easy to read. The legacy `Input` API needs no extra package or input assets, and it is the API I can iterate with fastest, which let me spend the time on the shared recipe, the shader, and the API integration instead.
+
+## Future improvements
+
+- **Unity: migrate to URP.** Port `ProceduralWood.shader` to URP (`HLSLPROGRAM`, `UniversalForward`, main-light shadows), switch runtime materials to `Universal Render Pipeline/Lit`, and add URP pipeline assets. The grain formula, recipe, builder, and API client stay the same.
+- **Unity: migrate to the Input System package.** Replace the `Input.GetKeyDown`, `GetMouseButton`, and axis calls in the bootstrap and orbit camera with Input Actions.
+- **Unity: UI Toolkit** instead of the IMGUI panel.
+- **Web: TSL shader** with uniforms (no per-finish shader programs) and WebGPU support.
+- **Persistence:** SQLite or a hosted database with authentication and per-user designs.
+- **Testing:** React component tests and Playwright visual checks for the 3D preview; CI running lint, type checks, web tests, and Unity tests.
+
 ## AI usage
 
 AI tools were used as development assistants, never as a substitute for review or testing. The project went through three iterations:
