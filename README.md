@@ -94,6 +94,7 @@ Known limits of this prototype and the next steps, in priority order. Each one i
 - **Unity: migrate to the Input System package.** Replace the `Input.GetKeyDown`, `GetMouseButton`, and axis calls in the bootstrap and orbit camera with Input Actions.
 - **Unity: UI Toolkit** instead of the IMGUI panel.
 - **Web: TSL shader** with uniforms (no per-finish shader programs) and WebGPU support.
+- **Real-time design list.** Both apps currently reload the saved-design list on focus, on refresh, and after their own changes. Server-Sent Events (or WebSockets) from the API would push changes, so a design saved or deleted in one client appears in the other immediately.
 - **Persistence:** SQLite or a hosted database with authentication and per-user designs.
 - **Testing:** React component tests and Playwright visual checks for the 3D preview; CI running lint, type checks, web tests, and Unity tests.
 
