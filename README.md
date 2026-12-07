@@ -41,6 +41,14 @@ The local JSON repository is designed for a single Node process and local use. I
 
 Open `unity/` in Unity, open `Assets/Scenes/WardrobeWoodDemo.unity`, and press Play. The scene bootstrap loads the same recipe as the web app, builds a native Unity mesh assembly, and assigns the custom material at runtime. The in-game panel changes dimensions, finish, doors, interior, drawers, and mirrors; right-drag orbits, the scroll wheel zooms, and Space opens or closes the doors.
 
+## AI usage
+
+AI tools were used as development assistants throughout the assignment, not as a substitute for review or testing. I began by defining the main components and requirements, then used GitHub Copilot Free with Fusion to generate an initial prototype. I iterated on it with follow-up prompts and manual code changes until the web app was functional and the Unity project had a basic starting point.
+
+I then used Codex with Terra 5.6 XHigh to improve the project substantially: fixing bugs, reorganizing the project structure, and developing the Unity demo into a usable application. After that, I continued iterating with GitHub Copilot Free and Fusion, adding features, fixing issues, and refining both the web and Unity experiences.
+
+I reviewed the generated and modified files, tested the applications, and made manual changes whenever an output did not meet my expectations. I also reviewed the project design at the end. The `DESIGN.md` files throughout the project were written to document each building block for human contributors and to provide context for future AI-assisted iteration. AI suggestions were not assumed to be correct; I checked them and revised or rejected them as needed.
+
 ## Documentation map
 
 - [`docs/Technical_Assignment.pdf`](./docs/Technical_Assignment.pdf) — assignment brief.
