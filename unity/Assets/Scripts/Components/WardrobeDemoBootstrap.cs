@@ -271,34 +271,57 @@ namespace WardrobeConfigurator.Components
 
             GUILayout.Label("Right-drag to orbit · scroll to zoom · Space toggles doors");
             
-            GUILayout.Space(8f);
-            GUILayout.Label("Shared web configurations");
-            if (GUILayout.Button("Load Saved Designs"))
+            GUILayout.Space(16f);
+            
+            GUILayout.BeginVertical("box");
             {
-                StartCoroutine(LoadSavedConfigurations());
-            }
+                GUILayout.Label("<b>Your design</b>");
 
-            GUILayout.Label(_apiStatus);
-            GUILayout.BeginHorizontal();
-            GUILayout.Label("Design name", GUILayout.Width(110f));
-            _configuration.Name = GUILayout.TextField(_configuration.Name, 48);
-            GUILayout.EndHorizontal();
-            if (GUILayout.Button("Save Current Design"))
-            {
-                StartCoroutine(SaveConfiguration());
-            }
-
-            if (_savedConfigurations.Length > 0)
-            {
-                foreach (var saved in _savedConfigurations)
+                GUILayout.Space(25f);
+                
+                GUILayout.BeginVertical("box");
                 {
-                    if (GUILayout.Button(saved.Name + " · " + saved.Width + " × " + saved.Height + " × " +
-                                         saved.Depth + " cm · " + saved.DrawerCount + " drawers"))
+                    GUILayout.Label("<b>Load</b>");
+                    if (GUILayout.Button("Load Saved Designs"))
                     {
-                        ApplySavedConfiguration(saved);
+                        StartCoroutine(LoadSavedConfigurations());
+                    }
+
+                    GUILayout.Space(16f);
+                    
+                    GUILayout.Label(_apiStatus);
+
+                    if (_savedConfigurations.Length > 0)
+                    {
+                        foreach (var saved in _savedConfigurations)
+                        {
+                            if (GUILayout.Button(saved.Name + " · " + saved.Width + " × " + saved.Height + " × " +
+                                                 saved.Depth + " cm · " + saved.DrawerCount + " drawers"))
+                            {
+                                ApplySavedConfiguration(saved);
+                            }
+                        }
                     }
                 }
+                GUILayout.EndVertical();
+
+                GUILayout.Space(25f);
+
+                GUILayout.BeginVertical("box");
+                {
+                    GUILayout.Label("<b>Save</b>");
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label("Design name", GUILayout.Width(110f));
+                    _configuration.Name = GUILayout.TextField(_configuration.Name, 48);
+                    GUILayout.EndHorizontal();
+                    if (GUILayout.Button("Save Current Design"))
+                    {
+                        StartCoroutine(SaveConfiguration());
+                    }
+                }
+                GUILayout.EndVertical();
             }
+            GUILayout.EndVertical();
             
             GUILayout.Space(16f);
             GUILayout.EndScrollView();
@@ -533,7 +556,7 @@ namespace WardrobeConfigurator.Components
 
         private IEnumerator LoadSavedConfigurations()
         {
-            _apiStatus = "Loading saved designs…";
+            _apiStatus = "<b>Loading saved designs…</b>";
             using var request = UnityWebRequest.Get(configurationsApiUrl);
             request.timeout = 10;
             yield return request.SendWebRequest();
@@ -548,15 +571,15 @@ namespace WardrobeConfigurator.Components
                 ? response.Configurations
                 : Array.Empty<SavedConfiguration>();
             _apiStatus = _savedConfigurations.Length == 0
-                ? "Web API connected · no saved designs yet"
-                : "Web API connected · " + _savedConfigurations.Length + " saved design(s)";
+                ? "<color=green><b>Web API connected · no saved designs yet</b></color>"
+                : "<color=green><b>Web API connected · " + _savedConfigurations.Length + " saved design(s):</b></color>";
         }
 
         private IEnumerator SaveConfiguration()
         {
             if (string.IsNullOrWhiteSpace(_configuration.Name))
             {
-                _apiStatus = "Enter a name before saving";
+                _apiStatus = "<b>Enter a name before saving</b>";
                 yield break;
             }
 
@@ -586,11 +609,11 @@ namespace WardrobeConfigurator.Components
                 yield return request.SendWebRequest();
                 if (request.result != UnityWebRequest.Result.Success)
                 {
-                    _apiStatus = "Could not save design: " + request.error;
+                    _apiStatus = "<b>Could not save design: " + request.error + "</b>";
                     yield break;
                 }
 
-                _apiStatus = "Design saved to web configurations";
+                _apiStatus = "<b>Design saved to web configurations</b>";
             }
 
             yield return LoadSavedConfigurations();
