@@ -168,11 +168,6 @@ namespace WardrobeConfigurator.Components
 
             GUILayout.Space(8f);
             GUILayout.Label("Door Color");
-            if (GUILayout.Toggle(_configuration.Finish == "painted", "Paint", GUI.skin.button))
-            {
-                SetFinish("painted");
-            }
-
             GUILayout.Label("Color");
             GUILayout.BeginHorizontal();
             foreach (var color in _specification.AccentColors)
@@ -510,24 +505,27 @@ namespace WardrobeConfigurator.Components
 
             BuildDrawers(bodyMaterial, frontMaterial, hardwareMaterial, bodyHeight, innerWidth, depth, thickness);
 
-            var leftMirror = _configuration.Mirror == "full" || _configuration.Mirror == "right";
-            var rightMirror = _configuration.Mirror == "full" || _configuration.Mirror == "left";
+            var leftMirror = _configuration.Mirror == "full" || _configuration.Mirror == "left";
+            var rightMirror = _configuration.Mirror == "full" || _configuration.Mirror == "right";
+            // The Unity front view mirrors the web renderer's horizontal axis.
             if (_configuration.DoorStyle == "hinged")
             {
-                CreateHingedDoor("Left door", -1,
-                    new Vector3(-width / 2f + thickness, height / 2f, depth / 2f + doorThickness / 2f),
+                CreateHingedDoor("Left door", 1,
+                    new Vector3(width / 2f - thickness, height / 2f, depth / 2f + doorThickness / 2f),
                     hingedDoorWidth, doorHeight, doorThickness, leftMirror, startOpen, frontMaterial, mirrorMaterial,
                     hardwareMaterial);
-                CreateHingedDoor("Right door", 1,
-                    new Vector3(width / 2f - thickness, height / 2f, depth / 2f + doorThickness / 2f),
+                CreateHingedDoor("Right door", -1,
+                    new Vector3(-width / 2f + thickness, height / 2f, depth / 2f + doorThickness / 2f),
                     hingedDoorWidth, doorHeight, doorThickness, rightMirror, startOpen, frontMaterial, mirrorMaterial,
                     hardwareMaterial);
             }
             else
             {
-                CreateSlidingDoor("Left sliding door", -1, depth, doorWidth, doorHeight, doorThickness, leftMirror,
+                CreateSlidingDoor("Left sliding door", 1, depth, doorWidth, doorHeight, doorThickness, thickness,
+                    leftMirror,
                     startOpen, frontMaterial, mirrorMaterial, hardwareMaterial);
-                CreateSlidingDoor("Right sliding door", 1, depth, doorWidth, doorHeight, doorThickness, rightMirror,
+                CreateSlidingDoor("Right sliding door", -1, depth, doorWidth, doorHeight, doorThickness, thickness,
+                    rightMirror,
                     startOpen, frontMaterial, mirrorMaterial, hardwareMaterial);
             }
 
@@ -702,13 +700,26 @@ namespace WardrobeConfigurator.Components
                 _specification.Geometry.Doors.OpenDamping, startOpen));
         }
 
-        private void CreateSlidingDoor(string doorName, int direction, float depth, float doorWidth, float doorHeight,
-            float doorThickness, bool hasMirror, bool startOpen, Material frontMaterial, Material mirrorMaterial,
+        private void CreateSlidingDoor(
+            string doorName,
+            int direction,
+            float depth,
+            float doorWidth,
+            float doorHeight,
+            float doorThickness,
+            float panelThickness,
+            bool hasMirror,
+            bool startOpen,
+            Material frontMaterial,
+            Material mirrorMaterial,
             Material handleMaterial)
         {
             var closedX = direction * doorWidth * _specification.Geometry.Doors.SlidingClosedRatio;
-            var openedX = direction * doorWidth * _specification.Geometry.Doors.SlidingOpenRatio;
-            var zOffset = direction < 0 ? 0f : 0.035f;
+            var openDistance = Mathf.Min(
+                doorWidth * _specification.Geometry.Doors.SlidingOpenRatio,
+                doorWidth + panelThickness + doorWidth * 0.54f);
+            var openedX = direction * openDistance;
+            var zOffset = direction < 0 ? 0f : doorThickness;
             var door = new GameObject(doorName).transform;
             door.SetParent(_wardrobeRoot, false);
             door.localPosition = new Vector3(closedX,
@@ -719,7 +730,8 @@ namespace WardrobeConfigurator.Components
                 frontMaterial);
             if (hasMirror)
             {
-                CreatePart(door, doorName + " mirror", new Vector3(0f, 0f, doorThickness / 2f + 0.017f),
+                CreatePart(door, doorName + " mirror",
+                    new Vector3(direction * doorWidth * 0.08f, 0f, doorThickness / 2f + 0.017f),
                     new Vector3(doorWidth * 1.08f * _specification.Geometry.Doors.MirrorWidthRatio,
                         doorHeight * 0.82f, 0.012f), mirrorMaterial);
             }

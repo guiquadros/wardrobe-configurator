@@ -52,7 +52,7 @@ The JSON store is appropriate for local development and a single Node process. I
 
 - Dimensions are constrained to width 100–300 cm, height 180–260 cm, depth 45–80 cm.
 - The price is an illustrative estimate, not a quote or checkout flow.
-- Doors use damped visual motion. Sliding doors deliberately travel beyond the cabinet sides in the open preview so the complete interior can be inspected; collision and manufacturing constraints are not simulated.
+- Doors use damped visual motion. Sliding doors open to the cabinet sides for an unobstructed interior view, with adjacent depth tracks; collision and manufacturing constraints are not simulated.
 - The Unity sample is source-first: open the project in Unity and run its included scene. Unity editor/binary assets are not required to understand or inspect the shader and procedural build script.
 - No authentication is included; saved configurations are shared in this local demo.
 

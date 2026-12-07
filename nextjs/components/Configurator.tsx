@@ -274,17 +274,6 @@ export function Configurator() {
 
             <section className="control-section">
               <div className="section-heading"><span className="section-number">03</span><h3>Door Color</h3></div>
-              <div className="choice-row" role="group" aria-label="Door color finish">
-                <button
-                  className={`finish-option ${config.finish === "painted" ? "is-selected" : ""}`}
-                  type="button"
-                  onClick={() => update("finish", "painted")}
-                  aria-pressed={config.finish === "painted"}
-                >
-                  <span className="finish-swatch finish-painted" />
-                  <span>Paint</span>
-                </button>
-              </div>
               <div className="color-row">
                 <span className="color-label">Color</span>
                 <div className="swatches" role="group" aria-label="Door color">

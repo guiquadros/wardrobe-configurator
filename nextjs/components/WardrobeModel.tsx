@@ -163,6 +163,7 @@ function SlidingDoor({
   doorWidth,
   doorHeight,
   doorThickness,
+  panelThickness,
   depth,
   doorsOpen,
   mirror,
@@ -174,6 +175,7 @@ function SlidingDoor({
   doorWidth: number;
   doorHeight: number;
   doorThickness: number;
+  panelThickness: number;
   depth: number;
   doorsOpen: boolean;
   mirror: boolean;
@@ -183,9 +185,13 @@ function SlidingDoor({
 }) {
   const group = useRef<THREE.Group>(null);
   const direction = side === "left" ? -1 : 1;
-  const zOffset = side === "left" ? 0 : 0.035;
   const closedX = direction * doorWidth * WARDROBE_SPEC.geometry.doors.slidingClosedRatio;
-  const openX = direction * doorWidth * WARDROBE_SPEC.geometry.doors.slidingOpenRatio;
+  const openDistance = Math.min(
+    doorWidth * WARDROBE_SPEC.geometry.doors.slidingOpenRatio,
+    doorWidth + panelThickness + doorWidth * 0.54,
+  );
+  const openX = direction * openDistance;
+  const zOffset = side === "left" ? 0 : doorThickness;
 
   useFrame((_, delta) => {
     if (!group.current) return;
@@ -200,7 +206,7 @@ function SlidingDoor({
   return (
     <group ref={group} position={[closedX, doorHeight / 2 + WARDROBE_SPEC.geometry.panelThicknessCm / 100, depth / 2 + doorThickness / 2 + zOffset]}>
       {box([0, 0, 0], [doorWidth * 1.08, doorHeight, doorThickness], frontMaterial)}
-      {mirror && <DoorMirror width={doorWidth * 1.08} height={doorHeight} depth={doorThickness} material={mirrorMaterial} />}
+      {mirror && <DoorMirror width={doorWidth * 1.08} height={doorHeight} depth={doorThickness} localX={direction * doorWidth * 0.08} material={mirrorMaterial} />}
       <mesh position={[direction * doorWidth * 0.43, 0, doorThickness / 2 + 0.025]} material={hardwareMaterial} castShadow>
         <boxGeometry args={[0.014, 0.09, 0.018]} />
       </mesh>
@@ -376,8 +382,32 @@ export function WardrobeModel({
         </>
       ) : (
         <>
-          <SlidingDoor side="left" doorWidth={doorWidth} doorHeight={doorHeight} doorThickness={doorThickness} depth={depth} doorsOpen={doorsOpen} mirror={leftMirror} frontMaterial={frontMaterial} mirrorMaterial={mirrorMaterial} hardwareMaterial={hardwareMaterial} />
-          <SlidingDoor side="right" doorWidth={doorWidth} doorHeight={doorHeight} doorThickness={doorThickness} depth={depth} doorsOpen={doorsOpen} mirror={rightMirror} frontMaterial={frontMaterial} mirrorMaterial={mirrorMaterial} hardwareMaterial={hardwareMaterial} />
+          <SlidingDoor
+            side="left"
+            doorWidth={doorWidth}
+            doorHeight={doorHeight}
+            doorThickness={doorThickness}
+            panelThickness={thickness}
+            depth={depth}
+            doorsOpen={doorsOpen}
+            mirror={leftMirror}
+            frontMaterial={frontMaterial}
+            mirrorMaterial={mirrorMaterial}
+            hardwareMaterial={hardwareMaterial}
+          />
+          <SlidingDoor
+            side="right"
+            doorWidth={doorWidth}
+            doorHeight={doorHeight}
+            doorThickness={doorThickness}
+            panelThickness={thickness}
+            depth={depth}
+            doorsOpen={doorsOpen}
+            mirror={rightMirror}
+            frontMaterial={frontMaterial}
+            mirrorMaterial={mirrorMaterial}
+            hardwareMaterial={hardwareMaterial}
+          />
         </>
       )}
     </group>
