@@ -20,9 +20,6 @@ namespace WardrobeConfigurator.Components
         [SerializeField]
         private bool showRuntimeControls = true;
 
-        [SerializeField]
-        private string configurationsApiUrl = "http://localhost:3000/api/configurations";
-
         private string _activeSavedId;
         private ConfigurationsApiClient _apiClient;
         private bool _apiRequestInProgress;
@@ -50,7 +47,7 @@ namespace WardrobeConfigurator.Components
 
             _configuration = new WardrobeConfiguration(_specification.Defaults);
             _builder = new WardrobeBuilder(_specification);
-            _apiClient = new ConfigurationsApiClient(configurationsApiUrl);
+            _apiClient = new ConfigurationsApiClient(ApiSettings.ConfigurationsApiUrl);
             BuildEnvironment();
             RebuildWardrobe();
             StartCoroutine(RefreshSavedConfigurations());

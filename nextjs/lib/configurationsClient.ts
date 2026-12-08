@@ -3,7 +3,9 @@ import type { WardrobeConfig, WardrobeInput } from "@/lib/wardrobe";
 // Browser-side wrapper around the configuration Route Handlers. It keeps URLs, HTTP verbs,
 // and error parsing in one place so React components only deal with typed results.
 
-const BASE_URL = "/api/configurations";
+// Set NEXT_PUBLIC_CONFIGURATIONS_API_URL (see .env.example) to use an API on another host; by default the
+// browser calls this app's own Route Handlers. Next.js inlines NEXT_PUBLIC_* values at build time.
+const BASE_URL = (process.env.NEXT_PUBLIC_CONFIGURATIONS_API_URL || "/api/configurations").replace(/\/+$/, "");
 
 function getErrorMessage(payload: unknown): string | null {
   if (

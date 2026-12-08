@@ -1,7 +1,10 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Net.Http;
+using System.Threading.Tasks;
 using NUnit.Framework;
+using UnityEngine;
 using UnityEngine.TestTools;
 using WardrobeConfigurator.Api;
 using WardrobeConfigurator.DTO;
@@ -11,34 +14,42 @@ namespace WardrobeConfigurator.Tests.PlayMode
 {
     /// <summary>
     /// Integration tests for the Next.js configuration API, called through <see cref="ConfigurationsApiClient"/>.
-    /// Start the web app first (<c>npm run dev</c> in <c>nextjs/</c>); the tests are ignored when the API is
-    /// unreachable. Set the <c>FORMIFY_API_URL</c> environment variable to test another host. Each test deletes
-    /// the designs it creates.
+    /// Start the web app first (<c>npm run dev</c> in <c>nextjs/</c>); when the API is unreachable, a console
+    /// warning is logged and the whole fixture is reported as ignored. The URL comes from
+    /// <see cref="ApiSettings"/>. Each test deletes the designs it creates.
     /// </summary>
     public sealed class ConfigurationsApiIntegrationTests
     {
-        private const string DefaultApiUrl = "http://localhost:3000/api/configurations";
+        private const int ReachabilityTimeoutSeconds = 3;
         private const string NotFoundMessage = "Configuration was not found.";
 
         private readonly List<string> _createdIds = new();
+        private string _apiUrl;
         private ConfigurationsApiClient _client;
         private WardrobeSpecification _specification;
 
-        [UnitySetUp]
-        public IEnumerator SetUp()
+        [OneTimeSetUp]
+        public void OneTimeSetUp()
+        {
+            _apiUrl = ApiSettings.ConfigurationsApiUrl;
+            var error = CheckReachable(_apiUrl);
+            if (error == null)
+            {
+                return;
+            }
+
+            var message = "Configuration API integration tests skipped: " + _apiUrl + " is not reachable (" + error +
+                          "). Start the backend with `npm run dev` in nextjs/ and run the tests again.";
+            Debug.LogWarning(message);
+            Assert.Ignore(message);
+        }
+
+        [SetUp]
+        public void SetUp()
         {
             _specification = SpecificationLoader.LoadFromResources();
             Assert.That(_specification, Is.Not.Null);
-
-            var apiUrl = Environment.GetEnvironmentVariable("FORMIFY_API_URL");
-            _client = new ConfigurationsApiClient(string.IsNullOrEmpty(apiUrl) ? DefaultApiUrl : apiUrl);
-
-            string error = null;
-            yield return _client.List(_ => { }, message => error = message);
-            if (error != null)
-            {
-                Assert.Ignore("The configuration API is not reachable (" + error + "). Run `npm run dev` in nextjs/.");
-            }
+            _client = new ConfigurationsApiClient(_apiUrl);
         }
 
         [UnityTearDown]
@@ -205,6 +216,24 @@ namespace WardrobeConfigurator.Tests.PlayMode
         private static void Fail(string error)
         {
             Assert.Fail("The API request failed: " + error);
+        }
+
+        /// <summary>
+        /// Returns <c>null</c> when the collection URL answers with any HTTP response, or the transport error otherwise.
+        /// Uses a blocking <see cref="HttpClient"/> call because <c>[OneTimeSetUp]</c> cannot be a coroutine.
+        /// </summary>
+        private static string CheckReachable(string url)
+        {
+            try
+            {
+                using var httpClient = new HttpClient { Timeout = TimeSpan.FromSeconds(ReachabilityTimeoutSeconds) };
+                using var response = httpClient.GetAsync(url).GetAwaiter().GetResult();
+                return null;
+            }
+            catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+            {
+                return exception.GetBaseException().Message;
+            }
         }
     }
 }

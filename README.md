@@ -37,7 +37,12 @@ Open `unity/` with Unity **6000.6.12f1**, open `Assets/Scenes/WardrobeWoodDemo.u
 Open **Window → General → Test Runner**:
 
 - **Edit Mode** (no server needed): recipe expression evaluator, layout derivation, recipe sanity checks (every panel fits inside the carcass at all dimension extremes), and the JSON contract between the C# DTOs and the API.
-- **Play Mode**: integration tests for the configuration API through the Unity client (create, list, update, delete, 404s, and validation errors). Start the web app first (`npm run dev`); the tests are skipped when the API is unreachable. Set `FORMIFY_API_URL` to test another host. Each test deletes the designs it creates.
+- **Play Mode**: integration tests for the configuration API through the Unity client (create, list, update, delete, 404s, and validation errors). Start the web app first (`npm run dev`). If the API is unreachable, a console warning is logged and the whole fixture is reported as ignored. Each test deletes the designs it creates.
+
+### API URL configuration
+
+- **Unity:** `unity/Assets/Resources/Formify/api-settings.json` (`configurationsApiUrl`). The `FORMIFY_API_URL` environment variable overrides it, which is handy for tests or CI.
+- **Web:** `NEXT_PUBLIC_CONFIGURATIONS_API_URL` (see `nextjs/.env.example`; put overrides in `.env.local`). Empty means the app's own Route Handlers.
 
 ## Features
 
