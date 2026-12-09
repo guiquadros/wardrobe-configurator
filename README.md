@@ -2,6 +2,10 @@
 
 A full-stack prototype of a parametric wardrobe configurator: a Next.js web app with a live Three.js preview and a REST API for saved designs, plus a standalone Unity scene that rebuilds the same wardrobe with the same procedural wood material.
 
+## Video Presentation
+- Video: https://youtu.be/7xW9miBgSTQ
+- Slides: https://docs.google.com/presentation/d/1xiUTX18otVInJC9GVQ6poeFPQAgESxn07wMsQKr5aZ4/
+
 ## Project layout
 
 | Folder | Contents |
