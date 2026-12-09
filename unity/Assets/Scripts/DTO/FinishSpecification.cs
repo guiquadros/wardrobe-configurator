@@ -13,9 +13,6 @@ namespace WardrobeConfigurator.DTO
         private string label;
 
         [SerializeField]
-        private string kind;
-
-        [SerializeField]
         private string lightWood;
 
         [SerializeField]
@@ -23,12 +20,6 @@ namespace WardrobeConfigurator.DTO
 
         [SerializeField]
         private float grainScale;
-
-        [SerializeField]
-        private string baseColor;
-
-        [SerializeField]
-        private float roughness;
 
         public string Id
         {
@@ -40,12 +31,6 @@ namespace WardrobeConfigurator.DTO
         {
             get => label;
             set => label = value;
-        }
-
-        public string Kind
-        {
-            get => kind;
-            set => kind = value;
         }
 
         public string LightWood
@@ -64,18 +49,6 @@ namespace WardrobeConfigurator.DTO
         {
             get => grainScale;
             set => grainScale = value;
-        }
-
-        public string BaseColor
-        {
-            get => baseColor;
-            set => baseColor = value;
-        }
-
-        public float Roughness
-        {
-            get => roughness;
-            set => roughness = value;
         }
     }
 }

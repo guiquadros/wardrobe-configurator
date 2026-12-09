@@ -3,7 +3,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { useEffect } from "react";
-import type { WardrobeInput } from "@/lib/wardrobe";
+import { WARDROBE_SPEC, type WardrobeInput } from "@/lib/wardrobe";
 import { WardrobeModel } from "@/components/WardrobeModel";
 
 function CameraPreset({ frontView, resetKey }: { frontView: boolean; resetKey: number }) {
@@ -56,7 +56,7 @@ export function WardrobeScene({
       </group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} receiveShadow>
         <planeGeometry args={[18, 18]} />
-        <meshStandardMaterial color="#e9e5dd" roughness={0.92} />
+        <meshStandardMaterial {...WARDROBE_SPEC.materials.floor} />
       </mesh>
       <ContactShadows
         position={[0, 0.002, 0]}

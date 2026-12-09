@@ -1,18 +1,28 @@
 # Shared wardrobe recipe
 
-`wardrobe-spec.json` is the canonical, engine-neutral source for the wardrobe's product values and fixed construction recipe. Both applications read it directly:
+`wardrobe-spec.json` is the engine-neutral source of truth for the product. The web app imports it as JSON; Unity loads it as a `TextAsset` through `unity/Assets/Resources/Formify/wardrobe-spec.json`, a symbolic link to this file.
 
-- The Next.js application imports it as JSON.
-- Unity loads the same file as a `TextAsset` through an `Assets/Resources/Formify/wardrobe-spec.json` symbolic link.
+| Section | Used for |
+|---|---|
+| `schemaVersion`, `unit` | Saved-record `version`; dimensions are centimeters |
+| `dimensions`, `limits`, `options`, `defaults` | UI ranges and choices, API validation, initial state |
+| `finishes` | Wood colors and grain scale for both shaders |
+| `accentColors`, `materials` | Door colors and utility materials (door, metal, hardware, mirror, floor) |
+| `geometry` | Panel thicknesses, shelf/rail ratios, drawer and door constants |
+| `boxParts` | Fixed carcass panels and shelves as symbolic `position`/`size` expressions, optionally limited to `layouts` |
 
-The recipe owns values that should never quietly drift between implementations: dimension limits and defaults, finish/wood parameters, accent and utility-material values, fixed panel/shelf dimensions, door travel, and the box-part blueprint. A box part has a symbolic position and size expression such as `halfWidth - halfThickness`; both runtimes evaluate the same small expression language against the chosen dimensions.
+## Why a recipe instead of a shared asset
 
-The recipe and both renderers support Oak, Walnut, and Paint, but the current finish selectors in the web and Unity interfaces expose only Oak and Walnut. The API still accepts configurations with the painted finish.
+A mesh file (glTF/FBX) stores fixed vertices: it cannot add shelves or keep panel thickness when resized, and Three.js and Unity materials are not interchangeable. Sharing the *construction rules* lets each engine build equivalent native meshes from identical numbers. Engine-specific code is limited to rendering, cameras, UI, and animation APIs.
 
-The renderers still create native engine objects. A Three.js `BoxGeometry` cannot be handed directly to Unity's `MeshFilter`, and Unity materials and Three.js shaders are compiled for different graphics APIs. The shared recipe is therefore the durable unit of reuse for a *parametric* object: both engines produce the equivalent native mesh assembly from identical inputs rather than maintaining two sets of measurements or importing a static furniture file.
+Interior parts (`material: "interior"`) are omitted by both renderers when their center falls inside the drawer stack, so drawers never cross a shelf.
 
-When changing the product, edit `wardrobe-spec.json` first. Changes to geometry expressions or material values take effect in both previews. Add renderer code only for an engine-specific capability, such as WebGL camera controls or Unity's runtime demo UI.
+The expression language is deliberately minimal (`+`/`-` of names and numbers). Anything that needs multiplication (for example, shelf heights as a ratio of the body height) is derived in code as a named variable, which keeps both evaluators trivial.
 
-## Unity link
+## Changing the product
 
-The resource link is intentionally a symbolic link, not a copied JSON file. It keeps Unity's `Resources` lookup while preserving one editable source. Git preserves symbolic links on macOS and Linux. On Windows, enable Developer Mode (or clone with symlink support) before opening the Unity project. If an environment cannot use symbolic links, replace the link locally with a copy for that environment, but do not commit the copy as a second source of truth.
+Edit this file first; both previews pick up new values and new `boxParts` that use existing variables. Changing `schemaVersion` invalidates existing saved records unless a migration is added in `nextjs/lib/storage.ts`.
+
+## Symbolic link
+
+Git preserves the link on macOS and Linux. On Windows, enable Developer Mode or `core.symlinks` before cloning. Do not commit a copied file in its place.

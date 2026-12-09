@@ -1,47 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import {
   ACCENT_COLORS,
   DEFAULT_CONFIG,
   DIMENSION_LIMITS,
   estimatePrice,
-  type WardrobeConfig,
+  FINISHES,
+  getFinishSpecification,
+  isSameInput,
+  LIMITS,
+  toWardrobeInput,
+  type FinishSpecification,
   type WardrobeInput,
 } from "@/lib/wardrobe";
+import { FormifyMark } from "@/components/FormifyLogo";
+import { useSavedDesigns } from "@/components/useSavedDesigns";
 import { WardrobeScene } from "@/components/WardrobeScene";
-
-type ApiList = { configurations: WardrobeConfig[] };
-
-function getErrorMessage(payload: unknown, fallback: string): string {
-  if (
-    typeof payload === "object" &&
-    payload !== null &&
-    "error" in payload &&
-    typeof payload.error === "string"
-  ) {
-    return payload.error;
-  }
-  return fallback;
-}
-
-function asInput(config: WardrobeConfig): WardrobeInput {
-  return {
-    version: config.version,
-    name: config.name,
-    width: config.width,
-    height: config.height,
-    depth: config.depth,
-    finish: config.finish,
-    accentColor: config.accentColor,
-    doorStyle: config.doorStyle,
-    mirror: config.mirror,
-    interiorLayout: config.interiorLayout,
-    drawerCount: config.drawerCount,
-    drawerPosition: config.drawerPosition,
-  };
-}
 
 function formatPrice(value: number): string {
   return new Intl.NumberFormat("pt-BR", {
@@ -51,33 +27,32 @@ function formatPrice(value: number): string {
   }).format(value);
 }
 
+// The swatches are generated from the same recipe colors that feed the wood shaders.
+function woodSwatchStyle(finish: FinishSpecification): CSSProperties {
+  return {
+    background: `repeating-linear-gradient(2deg, color-mix(in srgb, ${finish.lightWood} 55%, ${finish.darkWood}) 0 2px, color-mix(in srgb, ${finish.lightWood} 82%, ${finish.darkWood}) 3px 7px)`,
+  };
+}
+
+function woodDotStyle(finish: FinishSpecification): CSSProperties {
+  return { background: `linear-gradient(135deg, ${finish.lightWood}, ${finish.darkWood})` };
+}
+
 export function Configurator() {
   const [config, setConfig] = useState<WardrobeInput>(DEFAULT_CONFIG);
-  const [saved, setSaved] = useState<WardrobeConfig[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  // The saved design currently being edited (set by Load and by Save), used by Update.
+  const [activeId, setActiveId] = useState("");
   const [doorsOpen, setDoorsOpen] = useState(false);
   const [frontView, setFrontView] = useState(false);
   const [cameraResetKey, setCameraResetKey] = useState(0);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [messageKind, setMessageKind] = useState<"success" | "error">("success");
+  const savedDesigns = useSavedDesigns();
+  const { designs, busy, status } = savedDesigns;
 
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch("/api/configurations", { cache: "no-store", signal: controller.signal })
-      .then(async (response) => {
-        const payload: unknown = await response.json();
-        if (!response.ok) throw new Error(getErrorMessage(payload, "Could not load saved designs."));
-        return payload as ApiList;
-      })
-      .then((payload) => setSaved(payload.configurations))
-      .catch((error: unknown) => {
-        if (controller.signal.aborted) return;
-        setMessage(error instanceof Error ? error.message : "Could not load saved designs.");
-        setMessageKind("error");
-      });
-    return () => controller.abort();
-  }, []);
+  const activeDesign = designs.find((design) => design.id === activeId);
+  const hasUnsavedChanges = activeDesign ? !isSameInput(toWardrobeInput(activeDesign), config) : false;
+  const finish = getFinishSpecification(config.finish);
+  const nameIsValid = config.name.trim().length > 0;
 
   const update = <Key extends keyof WardrobeInput>(key: Key, value: WardrobeInput[Key]) => {
     setConfig((current) => ({ ...current, [key]: value }));
@@ -104,67 +79,42 @@ export function Configurator() {
     }
   };
 
-  const save = async () => {
-    setBusy(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/configurations", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(config),
-      });
-      const payload: unknown = await response.json();
-      if (!response.ok) throw new Error(getErrorMessage(payload, "Could not save this design."));
-      const created = (payload as { configuration: WardrobeConfig }).configuration;
-      setSaved((current) => [created, ...current]);
-      setSelectedId(created.id);
-      setMessage("Design saved to your studio.");
-      setMessageKind("success");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save this design.");
-      setMessageKind("error");
-    } finally {
-      setBusy(false);
-    }
+  const saveAsNew = async () => {
+    const created = await savedDesigns.create(config);
+    if (!created) return;
+    setSelectedId(created.id);
+    setActiveId(created.id);
+  };
+
+  const updateActive = async () => {
+    if (!activeDesign) return;
+    await savedDesigns.update(activeDesign.id, config);
   };
 
   const load = () => {
-    const selected = saved.find((item) => item.id === selectedId);
+    const selected = designs.find((item) => item.id === selectedId);
     if (!selected) return;
-    setConfig(asInput(selected));
+    setConfig(toWardrobeInput(selected));
+    setActiveId(selected.id);
     setDoorsOpen(false);
-    setMessage(`“${selected.name}” is ready to edit.`);
-    setMessageKind("success");
+    savedDesigns.setStatus({ text: `“${selected.name}” is ready to edit.`, kind: "success" });
   };
 
   const remove = async () => {
     if (!selectedId) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      const response = await fetch(`/api/configurations?id=${encodeURIComponent(selectedId)}`, {
-        method: "DELETE",
-      });
-      const payload: unknown = await response.json();
-      if (!response.ok) throw new Error(getErrorMessage(payload, "Could not delete this design."));
-      setSaved((current) => current.filter((item) => item.id !== selectedId));
-      setSelectedId("");
-      setMessage("Saved design removed.");
-      setMessageKind("success");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not delete this design.");
-      setMessageKind("error");
-    } finally {
-      setBusy(false);
-    }
+    const removed = await savedDesigns.remove(selectedId);
+    if (!removed) return;
+    if (activeId === selectedId) setActiveId("");
+    setSelectedId("");
   };
 
   return (
     <main className="studio">
       <header className="topbar">
         <Link className="brand" href="/" aria-label="Formify home">
-          <span className="brand-mark">f.</span>
-          <span>formify<span className="brand-separator"> / </span><span className="brand-light">wardrobe studio</span></span>
+          <FormifyMark className="brand-mark" />
+          <span className="brand-name">FORMIFY</span>
+          <span className="brand-light"><span className="brand-separator">/ </span>wardrobe studio</span>
         </Link>
         <div className="topbar-right">
           <span className="studio-status"><i /> Design studio</span>
@@ -194,7 +144,7 @@ export function Configurator() {
             />
             <div className="canvas-note"><span className="drag-icon">↗</span> DRAG TO EXPLORE</div>
             <div className="canvas-index"><span>01</span> / 01</div>
-            <div className="material-chip"><span className={`finish-dot finish-${config.finish}`} /> {config.finish === "oak" ? "OAK" : config.finish === "walnut" ? "WALNUT" : "PAINT"}</div>
+            <div className="material-chip"><span className="finish-dot" style={woodDotStyle(finish)} /> {finish.label.toUpperCase()}</div>
             <div className="canvas-tools" aria-label="Preview camera controls">
               <button
                 type="button"
@@ -257,16 +207,16 @@ export function Configurator() {
             <section className="control-section">
               <div className="section-heading"><span className="section-number">02</span><h3>Finish</h3></div>
               <div className="choice-row" role="group" aria-label="Wardrobe finish">
-                {(["oak", "walnut"] as const).map((finish) => (
+                {FINISHES.map((option) => (
                   <button
-                    className={`finish-option ${config.finish === finish ? "is-selected" : ""}`}
-                    key={finish}
+                    className={`finish-option ${config.finish === option.id ? "is-selected" : ""}`}
+                    key={option.id}
                     type="button"
-                    onClick={() => update("finish", finish)}
-                    aria-pressed={config.finish === finish}
+                    onClick={() => update("finish", option.id)}
+                    aria-pressed={config.finish === option.id}
                   >
-                    <span className={`finish-swatch finish-${finish}`} />
-                    <span>{finish === "oak" ? "Oak" : "Walnut"}</span>
+                    <span className="finish-swatch" style={woodSwatchStyle(option)} />
+                    <span>{option.label}</span>
                   </button>
                 ))}
               </div>
@@ -332,9 +282,9 @@ export function Configurator() {
               <div className="drawer-row">
                 <label htmlFor="drawer-count">Drawers: {config.drawerCount}</label>
                 <div className="stepper">
-                  <button type="button" aria-label="Remove a drawer" onClick={() => updateDrawerCount(Math.max(0, config.drawerCount - 1))}>−</button>
+                  <button type="button" aria-label="Remove a drawer" disabled={config.drawerCount === 0} onClick={() => updateDrawerCount(Math.max(0, config.drawerCount - 1))}>−</button>
                   <output id="drawer-count" aria-label="Drawer count">{config.drawerCount}</output>
-                  <button type="button" aria-label="Add a drawer" onClick={() => updateDrawerCount(Math.min(4, config.drawerCount + 1))}>+</button>
+                  <button type="button" aria-label="Add a drawer" disabled={config.drawerCount === LIMITS.maxDrawerCount} onClick={() => updateDrawerCount(Math.min(LIMITS.maxDrawerCount, config.drawerCount + 1))}>+</button>
                 </div>
               </div>
               {config.drawerCount > 0 && (
@@ -351,24 +301,35 @@ export function Configurator() {
             <section className="control-section save-section">
               <div className="section-heading"><span className="section-number">07</span><h3>Save your design</h3></div>
               <label className="name-field" htmlFor="design-name">Give it a name</label>
-              <input className="text-input" id="design-name" maxLength={48} value={config.name} onChange={(event) => update("name", event.target.value)} />
+              <input className="text-input" id="design-name" maxLength={LIMITS.nameMaxLength} value={config.name} onChange={(event) => update("name", event.target.value)} />
               <div className="saved-select-row">
                 <select aria-label="Saved designs" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
-                  <option value="">Your saved designs ({saved.length})</option>
-                  {saved.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
+                  <option value="">Your saved designs ({designs.length})</option>
+                  {designs.map((item) => <option value={item.id} key={item.id}>{item.name}</option>)}
                 </select>
                 <button type="button" className="text-button" onClick={load} disabled={!selectedId}>Load</button>
                 <button type="button" className="text-button delete-button" onClick={remove} disabled={!selectedId || busy}>Delete</button>
+                <button type="button" className="text-button" onClick={() => void savedDesigns.refresh()} aria-label="Refresh saved designs" title="Refresh saved designs">↻</button>
               </div>
-              {message && <p className={`status-message ${messageKind}`} role="status">{message}</p>}
+              {activeDesign && (
+                <p className="active-design">
+                  Editing <strong>{activeDesign.name}</strong> · {hasUnsavedChanges ? "unsaved changes" : "saved"}
+                </p>
+              )}
+              {status && <p className={`status-message ${status.kind}`} role="status">{status.text}</p>}
             </section>
           </div>
 
           <div className="panel-bottom">
             <div className="estimate"><span>ESTIMATED STARTING PRICE</span><strong>{formatPrice(price)}</strong></div>
-            <button type="button" className="save-button" onClick={save} disabled={busy || !config.name.trim()}>
-              {busy ? "Saving…" : "Save configuration"} <span>↗</span>
+            <button type="button" className="save-button" onClick={saveAsNew} disabled={busy || !nameIsValid}>
+              {busy ? "Saving…" : activeDesign ? "Save as new design" : "Save configuration"} <span>↗</span>
             </button>
+            {activeDesign && (
+              <button type="button" className="update-button" onClick={updateActive} disabled={busy || !nameIsValid || !hasUnsavedChanges}>
+                Update “{activeDesign.name}”
+              </button>
+            )}
             <p className="estimate-note">A first look at your investment · final quote to follow</p>
           </div>
         </aside>

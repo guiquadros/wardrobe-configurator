@@ -20,29 +20,9 @@
     "drawerPosition": "bottom"
   },
   "finishes": [
-    {
-      "id": "oak",
-      "label": "Oak",
-      "kind": "wood",
-      "lightWood": "#c89c69",
-      "darkWood": "#745238",
-      "grainScale": 8
-    },
-    {
-      "id": "walnut",
-      "label": "Walnut",
-      "kind": "wood",
-      "lightWood": "#926342",
-      "darkWood": "#38251d",
-      "grainScale": 9.5
-    },
-    {
-      "id": "painted",
-      "label": "Paint",
-      "kind": "paint",
-      "baseColor": "#cfc8ba",
-      "roughness": 0.62
-    }
+    { "id": "oak", "label": "Oak", "lightWood": "#c89c69", "darkWood": "#745238", "grainScale": 8 },
+    { "id": "walnut", "label": "Walnut", "lightWood": "#926342", "darkWood": "#38251d", "grainScale": 9.5 },
+    { "id": "ash", "label": "Ash", "lightWood": "#e3cfaa", "darkWood": "#a8895f", "grainScale": 7 }
   ],
   "accentColors": [
     { "name": "Chalk", "value": "#e9e3d8" },
@@ -50,6 +30,10 @@
     { "name": "Terracotta", "value": "#bc7254" },
     { "name": "Ink", "value": "#39434a" }
   ],
+  "limits": {
+    "nameMaxLength": 48,
+    "maxDrawerCount": 4
+  },
   "options": {
     "doorStyles": ["hinged", "sliding"],
     "mirrors": ["none", "full", "left", "right"],

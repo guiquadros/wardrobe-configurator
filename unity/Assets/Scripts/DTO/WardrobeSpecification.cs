@@ -16,6 +16,9 @@ namespace WardrobeConfigurator.DTO
         private DimensionSet dimensions;
 
         [SerializeField]
+        private LimitSpecification limits;
+
+        [SerializeField]
         private Defaults defaults;
 
         [SerializeField]
@@ -49,6 +52,12 @@ namespace WardrobeConfigurator.DTO
         {
             get => dimensions;
             set => dimensions = value;
+        }
+
+        public LimitSpecification Limits
+        {
+            get => limits;
+            set => limits = value;
         }
 
         public Defaults Defaults

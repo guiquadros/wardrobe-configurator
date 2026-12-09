@@ -1,0 +1,14 @@
+{
+    "name": "WardrobeConfigurator",
+    "rootNamespace": "WardrobeConfigurator",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
